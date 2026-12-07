@@ -260,11 +260,11 @@ export function AdminSidebar({
 
           <span
             className={cn(
-              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase",
+              "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase",
               badgeConfig.badgeClass,
             )}
           >
-            <badgeConfig.icon className="size-2.5" />
+            <badgeConfig.icon className="size-2.5 shrink-0" />
             {badgeConfig.label}
           </span>
         </Link>

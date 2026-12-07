@@ -1,6 +1,5 @@
 import { useEffect } from "react";
-import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { motion } from "motion/react";
+import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { AdminShell } from "@/components/system/AdminShell";
 import { useAuth } from "@/lib/auth-context";
@@ -11,7 +10,6 @@ export const Route = createFileRoute("/system/dashboard")({
 
 function StaffDashboardLayout() {
   const navigate = useNavigate();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { staffUser, loading } = useAuth();
 
   useEffect(() => {
@@ -34,15 +32,9 @@ function StaffDashboardLayout() {
 
   return (
     <AdminShell>
-      <motion.div
-        key={pathname}
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-        className="space-y-6"
-      >
+      <div className="space-y-6">
         <Outlet />
-      </motion.div>
+      </div>
     </AdminShell>
   );
 }

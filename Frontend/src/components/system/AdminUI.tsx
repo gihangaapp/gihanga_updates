@@ -384,14 +384,17 @@ export function AdminToggle({
       disabled={disabled}
       onClick={onChange}
       className={cn(
-        "relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-40",
+        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         checked ? "bg-primary" : "bg-border-strong",
       )}
     >
-      <motion.span
-        className="absolute top-0.5 size-5 rounded-full bg-white shadow"
-        animate={{ x: checked ? 22 : 2 }}
-        transition={{ type: "spring", stiffness: 500, damping: 32 }}
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none block size-5 rounded-full bg-white shadow-sm transition-transform duration-150 ease-out will-change-transform",
+          checked ? "translate-x-5" : "translate-x-0",
+        )}
       />
     </button>
   );

@@ -82,13 +82,16 @@ function LoginPage() {
       back={{ to: "/welcome", label: "Back to welcome" }}
     >
       {errors.form && (
-        <div className="mb-4 flex items-center justify-between rounded-xl bg-danger/10 border border-danger/20 p-3.5 text-xs font-semibold text-danger">
-          <span className="flex items-center gap-2">
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-danger/10 border border-danger/20 p-3.5 text-xs font-semibold text-danger">
+          <span className="flex min-w-0 flex-1 items-center gap-2">
             <ShieldAlert className="size-4 shrink-0" />
             {errors.form}
           </span>
           {isStaffNotice && (
-            <Link to="/system" className="underline font-bold hover:opacity-80">
+            <Link
+              to="/system"
+              className="shrink-0 whitespace-nowrap font-bold underline hover:opacity-80"
+            >
               Go to /system
             </Link>
           )}

@@ -75,7 +75,22 @@ export function useUpdateModerationRule() {
       name?: string;
       description?: string;
     }) => api.put(`/system/moderation/rules/${key}`, input, true),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["staff", "moderation", "rules"] }),
+    // Optimistic: toggle instantly, roll back only if the server rejects it.
+    onMutate: async ({ key, enabled }) => {
+      const qk = ["staff", "moderation", "rules"];
+      await queryClient.cancelQueries({ queryKey: qk });
+      const previous = queryClient.getQueryData<{ rules: ModerationRule[] }>(qk);
+      if (enabled !== undefined) {
+        queryClient.setQueryData<{ rules: ModerationRule[] }>(qk, (old) =>
+          old ? { ...old, rules: old.rules.map((r) => (r.key === key ? { ...r, enabled } : r)) } : old,
+        );
+      }
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(["staff", "moderation", "rules"], ctx.previous);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["staff", "moderation", "rules"] }),
   });
 }
 

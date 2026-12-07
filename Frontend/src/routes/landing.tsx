@@ -246,7 +246,7 @@ export function GetStartedButton({
         variant={variant === "solid-blue" ? "default" : "brand"}
         size={size === "md" ? "default" : size}
         className={cn(
-          "relative z-10 font-display font-extrabold tracking-widest uppercase transition-all duration-300 shadow-soft",
+          "relative z-10 w-full font-display font-extrabold tracking-widest uppercase transition-all duration-300 shadow-soft",
           isHovered && "-translate-y-0.5 shadow-md",
           variant === "solid-blue" && "bg-blue-600 hover:bg-blue-500 text-white",
         )}

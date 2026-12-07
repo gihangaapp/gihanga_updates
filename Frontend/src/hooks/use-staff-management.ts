@@ -122,6 +122,11 @@ export function useAuditLog(filters: {
 
 // ── Platform settings ────────────────────────────────────────────────────────
 
+interface StaffSettingsData {
+  flags: { key: string; value: any }[];
+  momoVisible: boolean;
+}
+
 export function useStaffSettings() {
   return useQuery({
     queryKey: ["staff", "settings"],
@@ -138,7 +143,26 @@ export function useSetFeatureFlag() {
   return useMutation({
     mutationFn: ({ key, value }: { key: string; value: boolean }) =>
       api.put(`/system/settings/flags/${key}`, { value }, true),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["staff", "settings"] }),
+    // Optimistic: flip the switch instantly, roll back only if the server rejects it.
+    onMutate: async ({ key, value }) => {
+      await queryClient.cancelQueries({ queryKey: ["staff", "settings"] });
+      const previous = queryClient.getQueryData<StaffSettingsData>(["staff", "settings"]);
+      queryClient.setQueryData<StaffSettingsData>(["staff", "settings"], (old) => {
+        const base: StaffSettingsData = old ?? { flags: [], momoVisible: true };
+        const exists = base.flags.some((f) => f.key === key);
+        return {
+          ...base,
+          flags: exists
+            ? base.flags.map((f) => (f.key === key ? { ...f, value } : f))
+            : [...base.flags, { key, value }],
+        };
+      });
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(["staff", "settings"], ctx.previous);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["staff", "settings"] }),
   });
 }
 
@@ -147,7 +171,20 @@ export function useSetMomoVisibility() {
   return useMutation({
     mutationFn: (visible: boolean) =>
       api.put("/system/settings/momo-visibility", { visible }, true),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["staff", "settings"] }),
+    // Optimistic: reflect the change instantly, roll back only if the server rejects it.
+    onMutate: async (visible) => {
+      await queryClient.cancelQueries({ queryKey: ["staff", "settings"] });
+      const previous = queryClient.getQueryData<StaffSettingsData>(["staff", "settings"]);
+      queryClient.setQueryData<StaffSettingsData>(["staff", "settings"], (old) => ({
+        flags: old?.flags ?? [],
+        momoVisible: visible,
+      }));
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(["staff", "settings"], ctx.previous);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["staff", "settings"] }),
   });
 }
 
