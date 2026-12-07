@@ -207,12 +207,16 @@ export function AdminDonutChart({
     ({ 1: p.c1, 2: p.c2, 3: p.c3, 4: p.c4, 5: p.c5 })[i ?? 1] ?? p.c1;
   const total = data.reduce((acc, d) => acc + d.value, 0) || 1;
   const [activeIndex, setActiveIndex] = useState(0);
+  const [hovered, setHovered] = useState(false);
 
   return (
     <div className="relative" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Tooltip
+            wrapperStyle={{ zIndex: 60, pointerEvents: "none" }}
+            offset={28}
+            allowEscapeViewBox={{ x: true, y: true }}
             content={({ active, payload }: any) => {
               if (!active || !payload?.length) return null;
               const item = payload[0];
@@ -239,7 +243,11 @@ export function AdminDonutChart({
             cornerRadius={6}
             stroke="none"
             animationDuration={900}
-            onMouseEnter={(_, i) => setActiveIndex(i)}
+            onMouseEnter={(_, i) => {
+              setActiveIndex(i);
+              setHovered(true);
+            }}
+            onMouseLeave={() => setHovered(false)}
           >
             {data.map((d, i) => (
               <Cell
@@ -252,7 +260,9 @@ export function AdminDonutChart({
           </Pie>
         </PieChart>
       </ResponsiveContainer>
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+      <div
+        className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center transition-opacity duration-150 ${hovered ? "opacity-0" : "opacity-100"}`}
+      >
         <span className="font-display text-2xl font-extrabold tracking-tight text-foreground tabular-nums">
           {centerValue}
         </span>

@@ -1,4 +1,7 @@
-export function formatCount(n: number): string {
+export function formatCount(n: number | null | undefined): string {
+  // Missing / not-yet-loaded values render as empty (admin stat cards show a shimmer for these)
+  // instead of leaking the literal text "undefined" or "NaN".
+  if (n === null || n === undefined || Number.isNaN(n)) return "";
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
   return String(n);

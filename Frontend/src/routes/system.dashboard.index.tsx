@@ -145,8 +145,8 @@ function DashboardIndex() {
   const { data: overview, isLoading } = useOverview();
   const canAnalytics = hasPermission(staffUser, "analytics.view");
   const canAuditAll = hasPermission(staffUser, "audit.viewAll");
-  const { data: growth } = useGrowth(canAnalytics);
-  const { data: audit } = useRecentAudit(canAuditAll || hasPermission(staffUser, "audit.viewOwn"));
+  const { data: growth, isLoading: growthLoading } = useGrowth(canAnalytics);
+  const { data: audit, isLoading: auditLoading } = useRecentAudit(canAuditAll || hasPermission(staffUser, "audit.viewOwn"));
 
   const stats = overview?.stats ?? {};
 
@@ -355,6 +355,8 @@ function DashboardIndex() {
                   ]}
                   height={272}
                 />
+              ) : growthLoading ? (
+                <div className="h-[272px] animate-pulse rounded-xl bg-muted/40" aria-busy="true" />
               ) : (
                 <div className="grid h-[272px] place-items-center rounded-xl bg-muted/30 text-center">
                   <div>
@@ -392,7 +394,16 @@ function DashboardIndex() {
           {canAnalytics && (
             <AdminCard className="p-5">
               <AdminCardHeader title="Content mix" subtitle="Distribution across the platform" />
-            {hasDonutData ? (
+            {isLoading ? (
+              <div className="mt-4 flex items-center gap-4" aria-busy="true">
+                <div className="size-[150px] shrink-0 animate-pulse rounded-full border-[18px] border-muted/60" />
+                <div className="flex-1 space-y-3">
+                  <div className="h-3 w-3/4 animate-pulse rounded bg-muted/60" />
+                  <div className="h-3 w-2/3 animate-pulse rounded bg-muted/60" />
+                  <div className="h-3 w-1/2 animate-pulse rounded bg-muted/60" />
+                </div>
+              </div>
+            ) : hasDonutData ? (
               <>
                 <div className="mt-2 grid grid-cols-[150px_1fr] items-center gap-4 sm:grid-cols-[160px_1fr]">
                   <AdminDonutChart
@@ -546,7 +557,13 @@ function DashboardIndex() {
             </Link>
           </div>
 
-          {recentEntries.length === 0 ? (
+          {recentEntries.length === 0 && auditLoading ? (
+            <div className="space-y-2.5 px-5 py-5" aria-busy="true">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-12 animate-pulse rounded-xl bg-muted/50" />
+              ))}
+            </div>
+          ) : recentEntries.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
               <History className="size-7 text-muted-foreground/60" />
               <p className="text-sm font-semibold text-muted-foreground">No activity recorded yet</p>

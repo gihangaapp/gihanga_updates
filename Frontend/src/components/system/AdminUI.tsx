@@ -162,6 +162,14 @@ export function AdminStatCard({
   footer?: React.ReactNode | undefined;
 }) {
   const Comp: any = onClick ? motion.button : motion.div;
+  // A value that is missing / still being fetched must never print as static text
+  // ("undefined", "NaN", an orphaned unit, ...): show a shimmer placeholder instead.
+  const valueMissing =
+    value === undefined ||
+    value === null ||
+    (typeof value === "string" &&
+      (/undefined|NaN|null/.test(value) || /^\s*(RWF|%|min)?\s*$/.test(value)));
+  const hintBroken = typeof hint === "string" && /undefined|NaN|null/.test(hint);
   return (
     <Comp
       type={onClick ? "button" : undefined}
@@ -185,11 +193,19 @@ export function AdminStatCard({
         </span>
         {typeof trend === "number" && <AdminTrend value={trend} suffix={trendSuffix} />}
       </div>
-      <p className="mt-3.5 font-display text-[26px] leading-none font-extrabold tracking-tight text-foreground tabular-nums">
-        {value}
-      </p>
+      {valueMissing ? (
+        <div className="mt-3.5 h-[26px] w-20 animate-pulse rounded-md bg-muted/70" aria-busy="true" />
+      ) : (
+        <p className="mt-3.5 font-display text-[26px] leading-none font-extrabold tracking-tight text-foreground tabular-nums">
+          {value}
+        </p>
+      )}
       <p className="mt-1.5 text-xs font-medium text-muted-foreground">{label}</p>
-      {hint && <p className="mt-0.5 text-[11px] text-muted-foreground/70">{hint}</p>}
+      {valueMissing || hintBroken ? (
+        hint ? <div className="mt-1.5 h-3 w-32 animate-pulse rounded bg-muted/50" aria-hidden="true" /> : null
+      ) : (
+        hint && <p className="mt-0.5 text-[11px] text-muted-foreground/70">{hint}</p>
+      )}
       {footer && <div className="mt-3">{footer}</div>}
     </Comp>
   );

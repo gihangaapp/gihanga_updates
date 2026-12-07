@@ -241,10 +241,10 @@ export function AdminSidebar({
         <Link
           to="/system/dashboard"
           onClick={onNavigate}
-          className="group flex items-center justify-between"
+          className="group flex items-center justify-between gap-2"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="relative">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden">
+            <div className="relative shrink-0">
               <Logo compact className="scale-105 transition-transform duration-200 group-hover:scale-110" />
               <span className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full bg-emerald-500 ring-2 ring-card" />
             </div>
@@ -260,7 +260,7 @@ export function AdminSidebar({
 
           <span
             className={cn(
-              "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase",
+              "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9.5px] font-bold tracking-wide uppercase",
               badgeConfig.badgeClass,
             )}
           >
@@ -770,7 +770,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const sidebar = <AdminSidebar onNavigate={() => setMobileNavOpen(false)} onSignOut={handleSignOut} />;
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-screen w-full max-w-full overflow-x-clip bg-background">
       <aside className="sticky top-0 hidden h-screen w-[268px] shrink-0 border-r border-border bg-card lg:flex">
         {sidebar}
       </aside>
@@ -809,8 +809,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           )}
         </AnimatePresence>
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mx-auto w-full max-w-[1440px]">{children}</div>
+        <main className="min-w-0 w-full flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full min-w-0 max-w-[1440px]">{children}</div>
         </main>
       </div>
     </div>
