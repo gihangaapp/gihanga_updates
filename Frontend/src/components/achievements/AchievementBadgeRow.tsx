@@ -2,7 +2,7 @@
  * Achievement Badge Row — renders ALL configured badges (locked + unlocked)
  * in two visually distinct groups separated by a thin divider:
  *
- *   [★ Red  ★ Gold  ★ Blue]  │  [◆ Red  ◆ Green  ◆ Blue]
+ *   [★ Red  ★ Gold  ★ Blue]  │  [◆ Red  ◆ Green  ◆ Blue]  │  [♛ Gihanga]
  *        Stars (esteems)            Diamonds (views)
  *
  * Each badge is a button that opens a Radix Popover with the detail panel.
@@ -12,7 +12,7 @@
  *
  * Placement: directly below the profile bio/stats, before the action buttons
  * (matches the supplied wireframe). Responsive: wraps on small screens, never
- * overflows horizontally.
+ * overflows horizontally. All groups stay on ONE horizontal line (no wrapping) at every width; badges scale down on narrow screens.
  */
 import { useState } from "react";
 import { BadgeState, BadgeProgress } from "@/lib/api-client";
@@ -56,7 +56,7 @@ function BadgeButton({
           type="button"
           aria-label={`${badge.name} — ${badge.earned ? "earned" : "locked"}: ${thresholdLabel} ${badge.metric}`}
           className={cn(
-            "press group flex flex-col items-center gap-1.5 rounded-xl px-2 py-1.5 outline-none",
+            "press group flex min-w-0 shrink flex-col items-center gap-1 rounded-xl px-0.5 py-1.5 outline-none sm:gap-1.5 sm:px-2",
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
             "transition-transform hover:-translate-y-0.5",
           )}
@@ -74,18 +74,24 @@ function BadgeButton({
                 : undefined
             }
           >
-            <BadgeIconSvg icon={badge.icon} color={badge.color} filled={badge.earned} size={38} />
+            <BadgeIconSvg
+              icon={badge.icon}
+              color={badge.color}
+              filled={badge.earned}
+              size={38}
+              className="size-[clamp(22px,7.2vw,38px)]"
+            />
           </span>
           <span className="flex flex-col items-center leading-none">
             <span
               className={cn(
-                "text-[11px] font-extrabold tabular-nums",
+                "whitespace-nowrap text-[clamp(8.5px,2.7vw,11px)] font-extrabold tabular-nums",
                 badge.earned ? "text-foreground" : "text-muted-foreground",
               )}
             >
               {thresholdLabel}
             </span>
-            <span className="text-[9px] uppercase tracking-wide text-muted-foreground">
+            <span className="whitespace-nowrap text-[clamp(6px,2vw,9px)] uppercase tracking-normal text-muted-foreground sm:tracking-wide">
               {badge.metric === "followers" ? "esteems" : "views"}
             </span>
           </span>
@@ -104,8 +110,8 @@ function BadgeButton({
 
 function BadgeSkeleton() {
   return (
-    <div className="flex flex-col items-center gap-1.5 px-2 py-1.5">
-      <div className="size-[38px] animate-pulse rounded-full bg-muted" />
+    <div className="flex flex-col items-center gap-1.5 px-0.5 py-1.5 sm:px-2">
+      <div className="size-[clamp(22px,7.2vw,38px)] animate-pulse rounded-full bg-muted" />
       <div className="h-2.5 w-6 animate-pulse rounded bg-muted" />
     </div>
   );
@@ -115,7 +121,7 @@ export function AchievementBadgeRow({ badges, progress, isLoading }: Achievement
   if (isLoading) {
     return (
       <div
-        className="flex flex-wrap items-center gap-2"
+        className="flex w-full flex-nowrap items-center justify-between gap-0.5 sm:justify-start sm:gap-2"
         aria-busy="true"
         aria-label="Loading achievements"
       >
@@ -126,6 +132,8 @@ export function AchievementBadgeRow({ badges, progress, isLoading }: Achievement
         <BadgeSkeleton />
         <BadgeSkeleton />
         <BadgeSkeleton />
+        <span className="mx-0.5 h-8 w-px bg-border" aria-hidden />
+        <BadgeSkeleton />
       </div>
     );
   }
@@ -134,12 +142,16 @@ export function AchievementBadgeRow({ badges, progress, isLoading }: Achievement
 
   const stars = badges.filter((b) => b.category === "stars");
   const diamonds = badges.filter((b) => b.category === "diamonds");
+  const crowns = badges.filter((b) => b.category === "crowns");
 
   return (
-    <section aria-label="Achievement badges" className="flex flex-wrap items-start gap-1.5">
+    <section
+      aria-label="Achievement badges"
+      className="flex w-full max-w-full flex-nowrap items-start justify-between gap-0.5 sm:justify-start sm:gap-1.5"
+    >
       {stars.length > 0 && (
         <div
-          className="flex flex-wrap items-center gap-0.5"
+          className="flex min-w-0 flex-nowrap items-center gap-0 sm:gap-0.5"
           role="group"
           aria-label="Gihanga Stars — esteem milestones"
         >
@@ -149,11 +161,11 @@ export function AchievementBadgeRow({ badges, progress, isLoading }: Achievement
         </div>
       )}
       {stars.length > 0 && diamonds.length > 0 && (
-        <span className="mx-1 h-10 w-px self-center bg-border" aria-hidden />
+        <span className="mx-0.5 h-10 w-px shrink-0 self-center bg-border sm:mx-1" aria-hidden />
       )}
       {diamonds.length > 0 && (
         <div
-          className="flex flex-wrap items-center gap-0.5"
+          className="flex min-w-0 flex-nowrap items-center gap-0 sm:gap-0.5"
           role="group"
           aria-label="Gihanga Diamonds — view milestones"
         >
@@ -161,6 +173,20 @@ export function AchievementBadgeRow({ badges, progress, isLoading }: Achievement
             <BadgeButton key={b.achievementId} badge={b} progress={progress} />
           ))}
         </div>
+      )}
+      {crowns.length > 0 && (
+        <>
+          <span className="mx-0.5 h-10 w-px shrink-0 self-center bg-border sm:mx-1" aria-hidden />
+          <div
+            className="flex min-w-0 flex-nowrap items-center rounded-2xl bg-gradient-to-b from-[oklch(0.58_0.23_300/0.14)] to-transparent ring-1 ring-[oklch(0.58_0.23_300/0.35)]"
+            role="group"
+            aria-label="Gihanga Crown — top esteem milestone"
+          >
+            {crowns.map((b) => (
+              <BadgeButton key={b.achievementId} badge={b} progress={progress} />
+            ))}
+          </div>
+        </>
       )}
       {badges.some((b) => b.earned) && (
         <p className="sr-only">

@@ -520,10 +520,10 @@ export interface PublicUser {
 
 // ── Achievement Badge System ─────────────────────────────────────────────────
 
-export type AchievementCategory = "stars" | "diamonds";
+export type AchievementCategory = "stars" | "diamonds" | "crowns";
 export type AchievementMetric = "followers" | "views";
-export type AchievementIcon = "star" | "diamond";
-export type AchievementColor = "red" | "gold" | "blue" | "green";
+export type AchievementIcon = "star" | "diamond" | "crown";
+export type AchievementColor = "red" | "gold" | "blue" | "green" | "purple";
 
 /** A single badge's public state on a profile — locked or unlocked. */
 export interface BadgeState {

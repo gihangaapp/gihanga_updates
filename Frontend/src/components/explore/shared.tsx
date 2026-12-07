@@ -394,7 +394,7 @@ export function UserCard({ u, className }: { u: PublicUser; className?: string }
             size="sm"
             onClick={() => {
               followUser.mutate({ username: u.username, follow: !isFollowing });
-              if (!isFollowing) toast.success(`Estemmed @${u.username}`);
+              if (!isFollowing) toast.success(`Esteemed @${u.username}`);
             }}
             className={cn(
               "h-8 shrink-0 rounded-xl px-3 text-xs font-extrabold transition-transform active:scale-95",
@@ -405,11 +405,11 @@ export function UserCard({ u, className }: { u: PublicUser; className?: string }
           >
             {isFollowing ? (
               <span className="flex items-center gap-1">
-                <UserCheck className="size-3.5" /> Estemmed
+                <UserCheck className="size-3.5" /> Esteemed
               </span>
             ) : (
               <span className="flex items-center gap-1">
-                <UserPlus className="size-3.5" /> Follow
+                <UserPlus className="size-3.5" /> Esteem
               </span>
             )}
           </Button>

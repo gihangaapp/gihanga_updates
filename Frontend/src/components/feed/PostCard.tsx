@@ -210,12 +210,12 @@ export const PostCard = memo(function PostCard({ post, index = 0 }: {
                 { username: post.author.username, follow: !following },
                 {
                   onError: (err: any) =>
-                    toast.error(err.message || "Couldn't update follow status"),
+                    toast.error(err.message || "Couldn't update esteem status"),
                 },
               )
             }
           >
-            {following ? "Estemmed" : "Follow"}
+            {following ? "Esteemed" : "Esteem"}
           </Button>
         )}
 

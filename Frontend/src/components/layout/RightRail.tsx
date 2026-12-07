@@ -158,11 +158,11 @@ export function RightRail() {
                       size="sm"
                       onClick={() => {
                         followUser.mutate({ username: u.username, follow: !following });
-                        if (!following) toast.success(`Estemmed @${u.username}`);
+                        if (!following) toast.success(`Esteemed @${u.username}`);
                       }}
                       className="shrink-0"
                     >
-                      {following ? "Estemmed" : "Follow"}
+                      {following ? "Esteemed" : "Esteem"}
                     </Button>
                   </li>
                 );

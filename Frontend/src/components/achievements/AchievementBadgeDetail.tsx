@@ -64,7 +64,7 @@ export function AchievementBadgeDetail({
               {data.name}
             </p>
             <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-              {data.category === "stars" ? "Gihanga Star" : "Gihanga Diamond"} · {colorLabel}
+              {data.category === "stars" ? "Gihanga Star" : data.category === "crowns" ? "Gihanga Crown" : "Gihanga Diamond"} · {colorLabel}
             </p>
           </div>
         </div>
@@ -98,7 +98,7 @@ export function AchievementBadgeDetail({
             {data.name}
           </p>
           <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-            {data.category === "stars" ? "Gihanga Star" : "Gihanga Diamond"} · {colorLabel}
+            {data.category === "stars" ? "Gihanga Star" : data.category === "crowns" ? "Gihanga Crown" : "Gihanga Diamond"} · {colorLabel}
           </p>
         </div>
       </div>

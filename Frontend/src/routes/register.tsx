@@ -46,7 +46,7 @@ export const Route = createFileRoute("/register")({
       {
         name: "description",
         content:
-          "Sign up for Gihanga Updates: your details, handle, profile picture, and follow top creators across Rwanda.",
+          "Sign up for Gihanga Updates: your details, handle, profile picture, and esteem top creators across Rwanda.",
       },
       { property: "og:title", content: "Create your account — Gihanga Updates" },
       {
@@ -92,7 +92,7 @@ function RegisterPage() {
   const [isCreator, setIsCreator] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Step 4: Interests & Follow Creators
+  // Step 4: Interests & Esteem Creators
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
   const [topCreators, setTopCreators] = useState<PublicUser[]>([]);
   const [loadingCreators, setLoadingCreators] = useState(false);
@@ -234,7 +234,7 @@ function RegisterPage() {
     }
     if (step === 4) {
       if (selectedCreators.length < MIN_CREATORS_TO_FOLLOW) {
-        e.step4 = `Please follow at least ${MIN_CREATORS_TO_FOLLOW} creators or users to personalize your feed (${selectedCreators.length}/${MIN_CREATORS_TO_FOLLOW} selected).`;
+        e.step4 = `Please esteem at least ${MIN_CREATORS_TO_FOLLOW} creators or users to personalize your feed (${selectedCreators.length}/${MIN_CREATORS_TO_FOLLOW} selected).`;
       }
     }
     setErrors(e);
@@ -281,7 +281,7 @@ function RegisterPage() {
       signInConsumer(res.tokens, res.user);
       setBusy(false);
       toast.success("Welcome to Gihanga Updates!", {
-        description: `Account created. Estemmed ${selectedCreators.length} creators.`,
+        description: `Account created. Esteemed ${selectedCreators.length} creators.`,
       });
       navigate({ to: "/" });
     } catch (err: any) {
@@ -322,7 +322,7 @@ function RegisterPage() {
       }
       subtitle={
         step === 4
-          ? `Pick topics and follow at least ${MIN_CREATORS_TO_FOLLOW} creators to shape your feed.`
+          ? `Pick topics and esteem at least ${MIN_CREATORS_TO_FOLLOW} creators to shape your feed.`
           : step === 3
             ? "Choose your account type, avatar and write a short bio."
             : "Four short steps and your personalized feed is ready."
@@ -657,7 +657,7 @@ function RegisterPage() {
               </>
             )}
 
-            {/* STEP 4: "What are you into?" & Follow Top Creators */}
+            {/* STEP 4: "What are you into?" & Esteem Top Creators */}
             {step === 4 && (
               <div className="space-y-5">
                 {/* 1. Topics Selection */}
@@ -704,16 +704,16 @@ function RegisterPage() {
                   </div>
                 </div>
 
-                {/* 2. Follow Top Creators & Users */}
+                {/* 2. Esteem Top Creators & Users */}
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs font-bold tracking-wide text-muted-foreground uppercase flex items-center gap-1.5">
                         <Users className="size-3.5 text-primary" />
-                        Follow Top Creators & Users
+                        Esteem Top Creators & Users
                       </p>
                       <p className="text-[11px] text-muted-foreground">
-                        Follow at least {MIN_CREATORS_TO_FOLLOW} creators to see their decisions &
+                        Esteem at least {MIN_CREATORS_TO_FOLLOW} creators to see their decisions &
                         posts
                       </p>
                     </div>
@@ -788,19 +788,19 @@ function RegisterPage() {
                               className="h-11 min-h-11 max-[360px]:px-2.5 shrink-0 px-3 text-xs font-bold gap-1 rounded-xl"
                               aria-label={
                                 isFollowing
-                                  ? `Unfollow ${creator.username}`
-                                  : `Follow ${creator.username}`
+                                  ? `Remove esteem for ${creator.username}`
+                                  : `Esteem ${creator.username}`
                               }
                             >
                               {isFollowing ? (
                                 <>
                                   <UserCheck className="size-4 shrink-0" />
-                                  <span className="max-[360px]:hidden">Estemmed</span>
+                                  <span className="max-[360px]:hidden">Esteemed</span>
                                 </>
                               ) : (
                                 <>
                                   <UserPlus className="size-4 shrink-0" />
-                                  <span className="max-[360px]:hidden">Follow</span>
+                                  <span className="max-[360px]:hidden">Esteem</span>
                                 </>
                               )}
                             </Button>

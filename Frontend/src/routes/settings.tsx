@@ -784,7 +784,7 @@ function OverviewSection({
               <div className="flex items-center gap-3 mt-2 text-[11px] text-muted-foreground font-semibold">
                 <span>{user?.followersCount || 0} esteems</span>
                 <span>•</span>
-                <span>{user?.followingCount || 0} estemmed</span>
+                <span>{user?.followingCount || 0} esteemed</span>
               </div>
             </div>
           </div>
@@ -1365,18 +1365,18 @@ function PrivacySection({
         <SettingsToggle
           id="isPrivateAccount"
           label="Private Account"
-          hint="When enabled, only users you approve will be able to follow you and view your media."
+          hint="When enabled, only users you approve will be able to esteem you and view your media."
           checked={settings?.isPrivateAccount || false}
           onChange={(val) => onSave({ isPrivateAccount: val })}
         />
 
         <SettingsSelect
-          label="Who can follow you"
-          hint="Control whether anyone can immediately follow or if you must review follow requests."
+          label="Who can esteem you"
+          hint="Control whether anyone can immediately esteem you or if you must review esteem requests."
           value={settings?.whoCanFollow || "everyone"}
           options={[
-            { value: "everyone", label: "Everyone (Instant Follow)" },
-            { value: "approval", label: "Requires Follow Approval" },
+            { value: "everyone", label: "Everyone (Instant Esteem)" },
+            { value: "approval", label: "Requires Esteem Approval" },
           ]}
           onChange={(val: any) => onSave({ whoCanFollow: val })}
         />
@@ -1394,7 +1394,7 @@ function PrivacySection({
           options={[
             { value: "everyone", label: "Everyone" },
             { value: "followers", label: "Esteems only" },
-            { value: "following", label: "Estemmed accounts" },
+            { value: "following", label: "Esteemed accounts" },
             { value: "nobody", label: "Nobody" },
           ]}
           onChange={(val: any) => onSave({ whoCanMessage: val })}
@@ -1407,7 +1407,7 @@ function PrivacySection({
           options={[
             { value: "everyone", label: "Everyone" },
             { value: "followers", label: "Esteems only" },
-            { value: "following", label: "Estemmed accounts" },
+            { value: "following", label: "Esteemed accounts" },
             { value: "nobody", label: "Nobody" },
           ]}
           onChange={(val: any) => onSave({ whoCanComment: val })}
@@ -1420,7 +1420,7 @@ function PrivacySection({
           options={[
             { value: "everyone", label: "Everyone" },
             { value: "followers", label: "Esteems only" },
-            { value: "following", label: "Estemmed accounts" },
+            { value: "following", label: "Esteemed accounts" },
             { value: "nobody", label: "Nobody" },
           ]}
           onChange={(val: any) => onSave({ whoCanMention: val })}
@@ -1447,7 +1447,7 @@ function PrivacySection({
         <SettingsToggle
           id="showOnlineStatus"
           label="Show Online Status"
-          hint="Allow people you follow and message to see when you're currently active."
+          hint="Allow people you esteem and message to see when you're currently active."
           checked={settings?.showOnlineStatus !== false}
           onChange={(val) => onSave({ showOnlineStatus: val })}
         />
@@ -1787,7 +1787,7 @@ function NotificationsSection({
         <SettingsToggle
           id="pushFollows"
           label="New Esteems"
-          hint="When someone adds you to their Estemmed list."
+          hint="When someone adds you to their Esteemed list."
           checked={settings?.pushFollows !== false}
           onChange={(val) => onSave({ pushFollows: val })}
         />
@@ -1811,7 +1811,7 @@ function NotificationsSection({
         <SettingsToggle
           id="pushLive"
           label="Live Streams"
-          hint="When creators you follow start a live broadcast."
+          hint="When creators you esteem start a live broadcast."
           checked={settings?.pushLive !== false}
           onChange={(val) => onSave({ pushLive: val })}
         />
@@ -1960,7 +1960,7 @@ function FeedSection({
           value={settings?.defaultFeed || "for_you"}
           options={[
             { value: "for_you", label: "For You (Discovery & Recommended)" },
-            { value: "following", label: "Estemmed (Accounts you estemmed)" },
+            { value: "following", label: "Esteemed (Accounts you esteemed)" },
           ]}
           onChange={(val: any) => onSave({ defaultFeed: val })}
         />
@@ -1968,7 +1968,7 @@ function FeedSection({
         <SettingsToggle
           id="hideSuggestedContent"
           label="Reduce Suggested Posts"
-          hint="Prioritize posts strictly from people you follow in your main timeline."
+          hint="Prioritize posts strictly from people you esteem in your main timeline."
           checked={settings?.hideSuggestedContent || false}
           onChange={(val) => onSave({ hideSuggestedContent: val })}
         />
@@ -2018,7 +2018,7 @@ function MessagesSection({
           options={[
             { value: "everyone", label: "Everyone" },
             { value: "followers", label: "Esteems only" },
-            { value: "following", label: "Estemmed accounts" },
+            { value: "following", label: "Esteemed accounts" },
             { value: "nobody", label: "Nobody" },
           ]}
           onChange={(val: any) => onSave({ messageRequests: val })}

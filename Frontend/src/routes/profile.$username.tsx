@@ -155,13 +155,13 @@ function FollowListDialog({
     <Dialog open={tab !== null} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[70vh] overflow-y-auto sm:max-w-[420px]">
         <DialogHeader>
-          <DialogTitle>{tab === "followers" ? "Esteems" : "Estemmed"}</DialogTitle>
+          <DialogTitle>{tab === "followers" ? "Esteems" : "Esteemed"}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-1">
           {isLoading && <p className="py-8 text-center text-sm text-muted-foreground">Loading…</p>}
           {!isLoading && !list?.length && (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              {tab === "followers" ? "No esteems yet." : "No one estemmed yet."}
+              {tab === "followers" ? "No esteems yet." : "No one esteemed yet."}
             </p>
           )}
           {list?.map((u) => {
@@ -192,12 +192,12 @@ function FollowListDialog({
                         { username: u.username, follow: !isFollowing },
                         {
                           onError: (err: any) =>
-                            toast.error(err.message || "Couldn't update follow status"),
+                            toast.error(err.message || "Couldn't update esteem status"),
                         },
                       )
                     }
                   >
-                    {isFollowing ? "Estemmed" : "Follow"}
+                    {isFollowing ? "Esteemed" : "Esteem"}
                   </Button>
                 )}
               </div>
@@ -388,15 +388,15 @@ function ProfilePage() {
                         {
                           onSuccess: () =>
                             toast.success(
-                              wasFollowing ? `Unfollowed @${username}` : `Estemmed @${username}`,
+                              wasFollowing ? `Removed esteem for @${username}` : `Esteemed @${username}`,
                             ),
                           onError: (err: any) =>
-                            toast.error(err.message || "Couldn't update follow status"),
+                            toast.error(err.message || "Couldn't update esteem status"),
                         },
                       );
                     }}
                   >
-                    {profile.isFollowing ? "Estemmed" : "Follow"}
+                    {profile.isFollowing ? "Esteemed" : "Esteem"}
                   </Button>
                 )}
               </div>
@@ -438,7 +438,7 @@ function ProfilePage() {
                   onClick: () => setFollowTab("followers"),
                 },
                 {
-                  label: "Estemmed",
+                  label: "Esteemed",
                   value: profile.followingCount,
                   onClick: () => setFollowTab("following"),
                 },

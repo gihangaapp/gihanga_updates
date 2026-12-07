@@ -31,13 +31,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Follow creators, watch deeds and decisions, and keep up with what's happening across Rwanda on Gihanga Updates.",
+          "Esteem creators, watch deeds and decisions, and keep up with what's happening across Rwanda on Gihanga Updates.",
       },
       { property: "og:title", content: "Gihanga Updates — The Creative Platform for Rwanda" },
       {
         property: "og:description",
         content:
-          "Follow creators, watch deeds and decisions, and keep up with what's happening across Rwanda on Gihanga Updates.",
+          "Esteem creators, watch deeds and decisions, and keep up with what's happening across Rwanda on Gihanga Updates.",
       },
     ],
   }),
@@ -304,7 +304,7 @@ function HomeFeed() {
           <div className="surface-card mb-4 flex items-center gap-3 p-4">
             <UserPlus className="size-5 shrink-0 text-primary" />
             <div className="min-w-0">
-              <p className="text-sm font-semibold">Follow creators to build your feed</p>
+              <p className="text-sm font-semibold">Esteem creators to build your feed</p>
               <p className="text-xs text-muted-foreground">
                 Your posts still show here — head to Explore to find people to follow.
               </p>

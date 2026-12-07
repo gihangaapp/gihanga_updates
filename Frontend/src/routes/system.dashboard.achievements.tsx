@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { Award, RefreshCw, Save, Star, Gem, Info } from "lucide-react";
+import { Award, RefreshCw, Save, Star, Gem, Crown, Info } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,12 +24,12 @@ interface AdminDefinition {
   _id: string;
   achievementId: string;
   name: string;
-  category: "stars" | "diamonds";
+  category: "stars" | "diamonds" | "crowns";
   metric: "followers" | "views";
   description: string;
   threshold: number;
-  icon: "star" | "diamond";
-  color: "red" | "gold" | "blue" | "green";
+  icon: "star" | "diamond" | "crown";
+  color: "red" | "gold" | "blue" | "green" | "purple";
   enabled: boolean;
   version: number;
 }
@@ -141,10 +141,11 @@ function AchievementsConfigPage() {
 
   const starsCount = defs.filter((d) => d.category === "stars").length;
   const diamondsCount = defs.filter((d) => d.category === "diamonds").length;
+  const crownsCount = defs.filter((d) => d.category === "crowns").length;
   const enabledCount = defs.filter((d) => d.enabled).length;
 
   const renderSection = (
-    category: "stars" | "diamonds",
+    category: "stars" | "diamonds" | "crowns",
     Icon: typeof Star,
     tone: string,
     title: string,
@@ -218,6 +219,7 @@ function AchievementsConfigPage() {
         {[
           { label: "Star badges", value: starsCount, tone: "bg-warning/10 text-warning" },
           { label: "Diamond badges", value: diamondsCount, tone: "bg-info/10 text-info" },
+          { label: "Crown badges", value: crownsCount, tone: "bg-primary/10 text-primary" },
           { label: "Enabled", value: enabledCount, tone: "bg-success/10 text-success" },
           { label: "Disabled", value: defs.length - enabledCount, tone: "bg-muted text-muted-foreground" },
         ].map((s) => (
@@ -242,6 +244,13 @@ function AchievementsConfigPage() {
           "text-info",
           "Gihanga Diamonds — View Milestones",
           "Lifetime cumulative; once earned, never revoked",
+        )}
+        {renderSection(
+          "crowns",
+          Crown,
+          "text-primary",
+          "Gihanga Crown — Top Esteem Milestone",
+          "Current milestone; revoked if the count drops",
         )}
       </div>
 

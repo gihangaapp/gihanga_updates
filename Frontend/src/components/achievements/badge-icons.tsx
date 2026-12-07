@@ -14,8 +14,8 @@
 
 import { cn } from "@/lib/utils";
 
-export type BadgeColor = "red" | "gold" | "blue" | "green";
-export type BadgeIcon = "star" | "diamond";
+export type BadgeColor = "red" | "gold" | "blue" | "green" | "purple";
+export type BadgeIcon = "star" | "diamond" | "crown";
 
 /** Resolves a milestone color to the app's theme token + a readable label. */
 export function resolveBadgeColor(color: BadgeColor): {
@@ -33,6 +33,8 @@ export function resolveBadgeColor(color: BadgeColor): {
       return { value: "var(--info)", label: "blue" };
     case "green":
       return { value: "var(--success)", label: "green" };
+    case "purple":
+      return { value: "oklch(0.58 0.23 300)", label: "royal purple" };
   }
 }
 
@@ -62,7 +64,34 @@ export function BadgeIconSvg({ icon, color, filled, size = 36, className }: Badg
       role="img"
       aria-label={`${label} ${icon}${filled ? " — earned" : " — locked"}`}
     >
-      {icon === "star" ? (
+      {icon === "crown" ? (
+        // Gihanga Crown — three-peaked crown with jewelled band.
+        <>
+          <path
+            d="M5 36L3.5 14l10.5 9.5L24 8l10 15.5L44.5 14 43 36H5z"
+            fill={fill}
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+            strokeLinejoin="round"
+          />
+          <path
+            d="M5 36h38v5.5H5z"
+            fill={fill}
+            stroke={stroke}
+            strokeWidth={filled ? 0 : 2}
+            strokeLinejoin="round"
+          />
+          <path
+            d="M5 36h38M24 8v28"
+            stroke={filled ? "white" : stroke}
+            strokeWidth={1.2}
+            opacity={filled ? 0.45 : 0.5}
+          />
+          <circle cx="24" cy="6.5" r="2.4" fill={stroke} />
+          <circle cx="3.5" cy="12.5" r="2" fill={stroke} />
+          <circle cx="44.5" cy="12.5" r="2" fill={stroke} />
+        </>
+      ) : icon === "star" ? (
         <path
           d="M24 3.5l5.62 12.49 13.7 1.42-10.2 9.2 2.87 13.48L24 33.9l-11.99 6.19 2.87-13.48-10.2-9.2 13.7-1.42L24 3.5z"
           fill={fill}

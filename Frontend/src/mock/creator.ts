@@ -37,7 +37,7 @@ export const audienceByAge = [
 
 export const trafficSources = [
   { source: "For you", share: 52 },
-  { source: "Estemmed", share: 21 },
+  { source: "Esteemed", share: 21 },
   { source: "Explore", share: 15 },
   { source: "Search", share: 8 },
   { source: "External", share: 4 },

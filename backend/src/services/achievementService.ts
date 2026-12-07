@@ -50,12 +50,12 @@ import { logAudit } from "../utils/auditLogger";
 interface AchievementDefLean {
   achievementId: string;
   name: string;
-  category: "stars" | "diamonds";
+  category: "stars" | "diamonds" | "crowns";
   metric: "followers" | "views";
   description: string;
   threshold: number;
-  icon: "star" | "diamond";
-  color: "red" | "gold" | "blue" | "green";
+  icon: "star" | "diamond" | "crown";
+  color: "red" | "gold" | "blue" | "green" | "purple";
   enabled: boolean;
   version: number;
 }
@@ -63,12 +63,12 @@ interface AchievementDefLean {
 export const DEFAULT_ACHIEVEMENTS: Array<{
   achievementId: string;
   name: string;
-  category: "stars" | "diamonds";
+  category: "stars" | "diamonds" | "crowns";
   metric: "followers" | "views";
   description: string;
   threshold: number;
-  icon: "star" | "diamond";
-  color: "red" | "gold" | "blue" | "green";
+  icon: "star" | "diamond" | "crown";
+  color: "red" | "gold" | "blue" | "green" | "purple";
 }> = [
   {
     achievementId: "star_red",
@@ -130,6 +130,16 @@ export const DEFAULT_ACHIEVEMENTS: Array<{
     icon: "diamond",
     color: "blue",
   },
+  {
+    achievementId: "crown_gihanga",
+    name: "Gihanga Crown",
+    category: "crowns",
+    metric: "followers",
+    description: "Awarded for reaching 100,000,000 eligible esteems on Gihanga Updates.",
+    threshold: 100_000_000,
+    icon: "crown",
+    color: "purple",
+  },
 ];
 
 /** Inserts any missing default definitions without overwriting admin settings. */
@@ -160,12 +170,12 @@ export async function ensureDefaultAchievementDefinitions(): Promise<void> {
 export interface BadgeState {
   achievementId: string;
   name: string;
-  category: "stars" | "diamonds";
+  category: "stars" | "diamonds" | "crowns";
   metric: "followers" | "views";
   description: string;
   threshold: number;
-  icon: "star" | "diamond";
-  color: "red" | "gold" | "blue" | "green";
+  icon: "star" | "diamond" | "crown";
+  color: "red" | "gold" | "blue" | "green" | "purple";
   enabled: boolean;
   earned: boolean;
   /** ISO date string when the badge was (most recently) awarded, if currently earned. */
@@ -478,7 +488,7 @@ async function notifyAchievementUnlocked(
   const isOriginal = await claimIdempotencyKey("achievement:notify", idemKey, 7 * 24 * 3600);
   if (!isOriginal) return; // duplicate — already notified
 
-  const metricLabel = def.metric === "followers" ? "followers" : "content views";
+  const metricLabel = def.metric === "followers" ? "esteems" : "content views";
   const formattedThreshold = formatCount(def.threshold);
   await notify({
     recipient: userId,

@@ -1400,7 +1400,7 @@ function LiveRoomPage() {
             onClick={() => followUser.mutate({ username: stream.host.username, follow: true })}
             className="pointer-events-auto press shrink-0 rounded-md bg-white/20 px-2.5 py-0.5 text-xs font-bold text-white backdrop-blur"
           >
-            Follow
+            Esteem
           </button>
         )}
         <div className="pointer-events-auto ml-auto flex shrink-0 items-center">
@@ -1777,7 +1777,7 @@ function LiveRoomPage() {
                   followUser.mutate({ username: stream.host.username, follow: !following })
                 }
               >
-                {following ? "Estemmed" : "Follow"}
+                {following ? "Esteemed" : "Esteem"}
               </Button>
             )}
 

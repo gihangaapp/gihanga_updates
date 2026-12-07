@@ -79,12 +79,12 @@ export function CloseFriendsModal({ onClose, onDone }: CloseFriendsModalProps) {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search people you follow..."
+            placeholder="Search people you esteem..."
             className="w-full rounded-xl border border-white/15 bg-white/10 pl-9 pr-3 py-2 text-xs text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-emerald-400"
           />
         </div>
 
-        {/* Estemmed List */}
+        {/* Esteemed List */}
         <div className="flex flex-col gap-1.5 max-h-64 overflow-y-auto no-scrollbar">
           {isLoading && (
             <div className="flex items-center justify-center py-8 text-xs text-white/60 gap-2">
@@ -95,7 +95,7 @@ export function CloseFriendsModal({ onClose, onDone }: CloseFriendsModalProps) {
 
           {!isLoading && filtered.length === 0 && (
             <p className="py-8 text-center text-xs text-white/50">
-              No people found in your Estemmed list.
+              No people found in your Esteemed list.
             </p>
           )}
 

@@ -76,7 +76,7 @@ export function rankCandidates(
       switch (item.source) {
         case "following":
           score += 10;
-          reason = `From @${(post.author as any)?.username || "creator"} you follow`;
+          reason = `From @${(post.author as any)?.username || "creator"} you esteem`;
           break;
         case "own":
           score += 9;

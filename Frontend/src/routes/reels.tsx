@@ -570,7 +570,7 @@ function ReelCard({
                   { username: authorUsername, follow: !following },
                   {
                     onError: (err: Error) =>
-                      toast.error(err.message || "Couldn't update follow status"),
+                      toast.error(err.message || "Couldn't update esteem status"),
                   },
                 )
               }
@@ -581,7 +581,7 @@ function ReelCard({
                   : "border-white bg-white text-slate-950 hover:bg-white/90",
               )}
             >
-              {following ? "Estemmed" : "Follow"}
+              {following ? "Esteemed" : "Esteem"}
             </button>
           )}
         </div>

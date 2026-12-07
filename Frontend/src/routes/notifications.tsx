@@ -62,7 +62,7 @@ const iconFor: Record<AppNotification["kind"], { icon: typeof Heart; tone: strin
 const tabs = [
   { id: "all", label: "All" },
   { id: "mentions", label: "Mentions" },
-  { id: "follows", label: "Follows" },
+  { id: "follows", label: "Esteems" },
 ] as const;
 
 function toDisplayUser(actor: NonNullable<AppNotification["actor"]>) {
@@ -190,7 +190,7 @@ function NotificationsPage() {
                   ) : n.kind === "follow" && n.actor ? (
                     followingSet?.has(n.actor.username) ? (
                       <Button size="sm" variant="soft" disabled>
-                        Estemmed
+                        Esteemed
                       </Button>
                     ) : (
                       <Button
@@ -199,10 +199,10 @@ function NotificationsPage() {
                         onClick={(e) => {
                           e.stopPropagation();
                           followUser.mutate({ username: n.actor!.username, follow: true });
-                          toast.success("Estemmed");
+                          toast.success("Esteemed");
                         }}
                       >
-                        Follow back
+                        Esteem back
                       </Button>
                     )
                   ) : null}

@@ -329,7 +329,7 @@ export function MobileGoLive({
                 <AudienceRow
                   icon={<Lock className="size-5" />}
                   label="Esteems only"
-                  hint="Only people who follow you can watch."
+                  hint="Only your esteems can watch."
                   selected={subsOnly}
                   onClick={() => {
                     setSubsOnly(true);

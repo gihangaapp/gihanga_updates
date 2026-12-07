@@ -15,7 +15,7 @@ export const Route = createFileRoute("/welcome")({
       {
         name: "description",
         content:
-          "Create your Gihanga Updates account to follow creators, share decisions and deeds, and join the conversation across Rwanda.",
+          "Create your Gihanga Updates account to esteem creators, share decisions and deeds, and join the conversation across Rwanda.",
       },
       { property: "og:title", content: "Welcome to Gihanga Updates — Join the Creators" },
       {
@@ -33,7 +33,7 @@ const highlights = [
   {
     icon: Sparkles,
     title: "A feed with taste",
-    body: "For you, Estemmed and Trending — no noise.",
+    body: "For you, Esteemed and Trending — no noise.",
   },
   { icon: Flame, title: "Decisions & deeds", body: "Go live, post vertical, keep the room warm." },
   { icon: Users, title: "Creator tools", body: "Drafts, scheduling and payouts in RWF." },

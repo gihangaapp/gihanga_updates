@@ -14,7 +14,7 @@ import { Schema, model, Document, Types } from "mongoose";
  * and retried background jobs cannot create duplicates.
  */
 
-export type AchievementCategory = "stars" | "diamonds";
+export type AchievementCategory = "stars" | "diamonds" | "crowns";
 export type AchievementMetric = "followers" | "views";
 
 export interface IAchievementDefinition extends Document {
@@ -27,9 +27,9 @@ export interface IAchievementDefinition extends Document {
   /** Numeric threshold (followers or cumulative views). */
   threshold: number;
   /** Icon identifier the frontend resolves to an SVG. */
-  icon: "star" | "diamond";
+  icon: "star" | "diamond" | "crown";
   /** Display color token: red | gold | blue | green (mapped to theme vars client-side). */
-  color: "red" | "gold" | "blue" | "green";
+  color: "red" | "gold" | "blue" | "green" | "purple";
   enabled: boolean;
   /** Bumped when an admin edits the threshold, so award records carry the version they were granted under. */
   version: number;
@@ -41,12 +41,12 @@ const AchievementDefinitionSchema = new Schema<IAchievementDefinition>(
   {
     achievementId: { type: String, required: true, unique: true, trim: true },
     name: { type: String, required: true, trim: true, maxlength: 64 },
-    category: { type: String, enum: ["stars", "diamonds"], required: true },
+    category: { type: String, enum: ["stars", "diamonds", "crowns"], required: true },
     metric: { type: String, enum: ["followers", "views"], required: true },
     description: { type: String, default: "", maxlength: 280 },
     threshold: { type: Number, required: true, min: 1 },
-    icon: { type: String, enum: ["star", "diamond"], required: true },
-    color: { type: String, enum: ["red", "gold", "blue", "green"], required: true },
+    icon: { type: String, enum: ["star", "diamond", "crown"], required: true },
+    color: { type: String, enum: ["red", "gold", "blue", "green", "purple"], required: true },
     enabled: { type: Boolean, default: true },
     version: { type: Number, default: 1 },
   },
