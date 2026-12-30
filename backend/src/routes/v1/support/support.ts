@@ -1,3 +1,4 @@
+import { rateKey } from "../../../lib/rateKey";
 import { Router, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { Types } from "mongoose";
@@ -7,8 +8,8 @@ import { notifyStaff } from "../../../lib/staffNotify";
 import { recordPlatformActivity } from "../../../services/platformActivity";
 
 const router = Router();
-const createTicketLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, message: { error: "Too many support tickets submitted. Please try again later." } });
-const replyLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, message: { error: "Too many ticket replies. Please try again later." } });
+const createTicketLimiter = rateLimit({ keyGenerator: rateKey, windowMs: 60 * 60 * 1000, max: 10, message: { error: "Too many support tickets submitted. Please try again later." } });
+const replyLimiter = rateLimit({ keyGenerator: rateKey, windowMs: 60 * 60 * 1000, max: 30, message: { error: "Too many ticket replies. Please try again later." } });
 const CATEGORIES = ["account", "content", "creator", "payment", "technical", "safety", "other"] as const;
 
 function clean(value: unknown, max: number) {

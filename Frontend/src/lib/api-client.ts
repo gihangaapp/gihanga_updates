@@ -14,6 +14,14 @@
  */
 function resolveApiBaseUrl(): string {
   const configured = import.meta.env["VITE_API_URL"];
+  if (typeof window !== "undefined") {
+    const { hostname, origin } = window.location;
+    const isLocal = /^(localhost$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(hostname);
+    // Deployed site + Render backend (or nothing configured): go through our own domain.
+    if (!isLocal && (!configured || /\.onrender\.com|^\/backend/.test(configured))) {
+      return `${origin}/backend/api/v1`;
+    }
+  }
   if (configured) return configured;
   if (typeof window !== "undefined") {
     return `${window.location.protocol}//${window.location.hostname}:4000/api/v1`;
@@ -30,7 +38,12 @@ export function mediaUrl(path?: string | null): string | undefined {
   if (!path) return undefined;
   const firstPath = (path.includes(",") ? path.split(",")[0] : path)?.trim() ?? "";
   if (!firstPath) return undefined;
-  if (/^https?:\/\//.test(firstPath)) return firstPath;
+  if (/^https?:\/\//.test(firstPath)) {
+    // Stored links that point straight at Render must use the proxy too.
+    return API_ORIGIN.endsWith("/backend")
+      ? firstPath.replace(/^https?:\/\/gihanga-updates\.onrender\.com/, API_ORIGIN)
+      : firstPath;
+  }
   if (firstPath.startsWith("data:") || firstPath.startsWith("blob:")) return firstPath;
   const cleanPath = firstPath.startsWith("/") ? firstPath : `/${firstPath}`;
   return `${API_ORIGIN}${cleanPath}`;
@@ -114,6 +127,38 @@ export function clearStaffTokens() {
   localStorage.removeItem(STAFF_REFRESH_KEY);
 }
 
+/**
+ * fetch with a time limit, so a silently dropped connection cannot load forever.
+ * Only reads are retried: repeating a POST could charge or post twice.
+ */
+async function timedFetch(url: string, options: RequestInit = {}): Promise<Response> {
+  const isRead = (options.method ?? "GET").toUpperCase() === "GET";
+  // The last read attempt is long enough to sit through a Render cold start.
+  const limits = isRead ? [12_000, 20_000, 60_000] : [90_000];
+  for (let i = 0; ; i++) {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    if (options.signal?.aborted) abort();
+    options.signal?.addEventListener("abort", abort, { once: true });
+    const timer = setTimeout(abort, limits[i]);
+    try {
+      const res = await fetch(url, { ...options, signal: controller.signal });
+      // Read the body inside the time limit, so a stalled download is caught too.
+      const body = await res.arrayBuffer();
+      const empty = [204, 205, 304].includes(res.status);
+      return new Response(empty ? null : body, { status: res.status, headers: res.headers });
+    } catch (err) {
+      if (options.signal?.aborted) throw err;
+      if (i >= limits.length - 1) {
+        throw new Error("The connection is too slow or was interrupted. Please try again.");
+      }
+    } finally {
+      clearTimeout(timer);
+      options.signal?.removeEventListener("abort", abort);
+    }
+  }
+}
+
 async function apiFetch<T>(
   endpoint: string,
   options: RequestInit = {},
@@ -133,7 +178,7 @@ async function apiFetch<T>(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  let response = await fetch(`${API_BASE_URL}${endpoint}`, {
+  let response = await timedFetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
     headers,
   });
@@ -149,7 +194,7 @@ async function apiFetch<T>(
       const newToken = isStaffRequest ? getStaffAccessToken() : getConsumerAccessToken();
       if (newToken) {
         headers.set("Authorization", `Bearer ${newToken}`);
-        response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        response = await timedFetch(`${API_BASE_URL}${endpoint}`, {
           ...options,
           headers,
         });
@@ -207,7 +252,7 @@ async function refreshConsumerToken(): Promise<boolean> {
     }
 
     try {
-      const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+      const res = await timedFetch(`${API_BASE_URL}/auth/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken }),
@@ -242,7 +287,7 @@ async function refreshStaffToken(): Promise<boolean> {
     }
 
     try {
-      const res = await fetch(`${API_BASE_URL}/system/auth/refresh`, {
+      const res = await timedFetch(`${API_BASE_URL}/system/auth/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken }),

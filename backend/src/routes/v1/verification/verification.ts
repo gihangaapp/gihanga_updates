@@ -1,3 +1,4 @@
+import { rateKey } from "../../../lib/rateKey";
 import { Router, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { VerificationRequest } from "../../../models/VerificationRequest";
@@ -7,7 +8,7 @@ import { notifyStaff } from "../../../lib/staffNotify";
 import { recordPlatformActivity } from "../../../services/platformActivity";
 
 const router = Router();
-const verificationRequestLimiter = rateLimit({ windowMs: 24 * 60 * 60 * 1000, max: 3, message: { error: "Too many verification requests. Please try again tomorrow." } });
+const verificationRequestLimiter = rateLimit({ keyGenerator: rateKey, windowMs: 24 * 60 * 60 * 1000, max: 3, message: { error: "Too many verification requests. Please try again tomorrow." } });
 const CATEGORIES = ["creator", "public_figure", "organization", "business", "other"] as const;
 
 function clean(value: unknown, max: number) {

@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
+import { rateKey, authKey } from "./lib/rateKey";
 import consumerAuthRoutes from "./routes/v1/auth/consumerAuth";
 import staffAuthRoutes from "./routes/v1/system/auth/staffAuth";
 import uploadRoutes from "./routes/v1/uploads/upload";
@@ -105,13 +106,15 @@ export function createApp(): Express {
   // Rate Limiting
   const generalLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 200,
+    max: 600, // realtime polling and feeds make many small requests
+    keyGenerator: rateKey,
     message: { error: "Too many requests, please try again later." },
   });
 
   const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 30,
+    keyGenerator: authKey,
     message: { error: "Too many authentication attempts, please try again later." },
   });
 

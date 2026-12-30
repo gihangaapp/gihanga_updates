@@ -18,5 +18,14 @@ export default defineConfig({
   // the deployment fails with "No Output Directory found".
   nitro: {
     preset: process.env["VERCEL"] ? "vercel" : "node-server",
+    // Airtel fix: the browser calls /backend/* on this site and the hosting
+    // server forwards it to Render, so phones never connect to onrender.com.
+    ...({
+      routeRules: {
+        "/backend/**": {
+          proxy: `${process.env["BACKEND_ORIGIN"] || "https://gihanga-updates.onrender.com"}/**`,
+        },
+      },
+    } as object),
   },
 });

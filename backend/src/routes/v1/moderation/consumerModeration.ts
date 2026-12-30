@@ -1,3 +1,4 @@
+import { rateKey } from "../../../lib/rateKey";
 import { Router, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { Types } from "mongoose";
@@ -28,13 +29,13 @@ const router = Router();
  *    allowed for critical-protocol records.
  */
 
-const reportLimiter = rateLimit({
+const reportLimiter = rateLimit({ keyGenerator: rateKey,
   windowMs: 60 * 60 * 1000,
   max: 30,
   message: { error: "Too many reports submitted — please try again later." },
 });
 
-const appealLimiter = rateLimit({
+const appealLimiter = rateLimit({ keyGenerator: rateKey,
   windowMs: 60 * 60 * 1000,
   max: 10,
   message: { error: "Too many appeals submitted — please try again later." },

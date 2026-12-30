@@ -1,6 +1,14 @@
 import { io, Socket } from "socket.io-client";
 import { API_ORIGIN, getConsumerAccessToken, getStaffAccessToken } from "./api-client";
 
+// Through the /backend proxy, Socket.IO needs an explicit path and HTTP polling
+// (the proxy does not carry WebSockets). Otherwise connect directly.
+const PROXIED = API_ORIGIN.endsWith("/backend");
+const SOCKET_URL = PROXIED ? API_ORIGIN.slice(0, -"/backend".length) : API_ORIGIN;
+const SOCKET_OPTIONS = PROXIED
+  ? { path: "/backend/socket.io", transports: ["polling"], upgrade: false }
+  : { transports: ["websocket", "polling"] };
+
 let socket: Socket | null = null;
 let staffSocket: Socket | null = null;
 
@@ -10,7 +18,7 @@ export function getSocket(): Socket | null {
   if (!token) return null;
 
   if (!socket) {
-    socket = io(API_ORIGIN, { auth: { token }, transports: ["websocket", "polling"] });
+    socket = io(SOCKET_URL, { auth: { token }, ...SOCKET_OPTIONS });
   } else if (socket.auth && (socket.auth as any).token !== token) {
     // token was refreshed — reconnect with the new one
     socket.auth = { token };
@@ -25,9 +33,9 @@ export function getStaffSocket(): Socket | null {
   if (!token) return null;
 
   if (!staffSocket) {
-    staffSocket = io(API_ORIGIN, {
+    staffSocket = io(SOCKET_URL, {
       auth: { token, isStaff: true },
-      transports: ["websocket", "polling"],
+      ...SOCKET_OPTIONS,
     });
   } else if (staffSocket.auth && (staffSocket.auth as any).token !== token) {
     staffSocket.auth = { token, isStaff: true };
