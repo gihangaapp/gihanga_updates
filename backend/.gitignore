@@ -1,7 +1,16 @@
 node_modules
 dist
-uploads
-uploads-quarantine
+
+# ── Runtime media storage ONLY (root-anchored on purpose!) ───────────────────
+# These patterns MUST stay anchored with a leading slash. A bare "uploads"
+# pattern also matches SOURCE-CODE folders — backend/src/routes/v1/uploads/
+# and backend/src/routes/v1/system/uploads/ — which silently excludes them
+# from Git and breaks production builds with:
+#   error TS2307: Cannot find module './routes/v1/uploads/uploadPayments'
+/uploads/
+/uploads-quarantine/
+/uploads-temp/
+
 .env
 .env.local
 .env.*.local

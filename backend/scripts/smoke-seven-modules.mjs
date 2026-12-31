@@ -3,26 +3,28 @@
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+// Resolve the project's own tsx (portable: no global npx needed, paths with spaces are fine).
+const projectRoot = fileURLToPath(new URL("../", import.meta.url));
+const tsxCli = fileURLToPath(new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url));
+const runTsx = (args, extraEnv = {}, stdio = ["ignore", "pipe", "pipe"]) =>
+  spawn(process.execPath, [tsxCli, ...args], { cwd: projectRoot, env: { ...process.env, ...extraEnv }, stdio });
 
 const mongod = await MongoMemoryServer.create({ instance: { ip: "127.0.0.1" } });
 const uri = mongod.getUri("gihanga_smoke");
 console.log("[smoke] mongodb at", uri);
 
 const PORT = 10000 + Math.floor(Math.random() * 20000);
-const server = spawn("npx", ["tsx", "src/server.ts"], {
-  cwd: new URL("../", import.meta.url).pathname,
-  env: {
-    ...process.env,
-    MONGODB_URI: uri,
-    PORT: String(PORT),
-    NODE_ENV: "test",
-    JWT_ACCESS_SECRET: "smoke-access-secret",
-    JWT_REFRESH_SECRET: "smoke-refresh-secret",
-    JWT_STAFF_ACCESS_SECRET: "smoke-staff-access",
-    JWT_STAFF_REFRESH_SECRET: "smoke-staff-refresh",
-    STAFF_BOOTSTRAP_SECRET: "smoke-bootstrap-secret-0123456789abcdef",
-  },
-  stdio: ["ignore", "pipe", "pipe"],
+const server = runTsx(["src/server.ts"], {
+  MONGODB_URI: uri,
+  PORT: String(PORT),
+  NODE_ENV: "test",
+  JWT_ACCESS_SECRET: "smoke-access-secret",
+  JWT_REFRESH_SECRET: "smoke-refresh-secret",
+  JWT_STAFF_ACCESS_SECRET: "smoke-staff-access",
+  JWT_STAFF_REFRESH_SECRET: "smoke-staff-refresh",
+  STAFF_BOOTSTRAP_SECRET: "smoke-bootstrap-secret-0123456789abcdef",
 });
 server.stdout.on("data", (d) => process.stdout.write(`[srv] ${d}`));
 server.stderr.on("data", (d) => process.stderr.write(`[srv!] ${d}`));
@@ -51,11 +53,7 @@ console.log("[smoke] server healthy");
 try {
   // ── Migration (seeds frames + settings) ────────────────────────────────────
   await new Promise((resolve, reject) => {
-    const m = spawn("npx", ["tsx", "src/scripts/migrate-seven-modules.ts"], {
-      cwd: new URL("../", import.meta.url).pathname,
-      env: { ...process.env, MONGODB_URI: uri },
-      stdio: "inherit",
-    });
+    const m = runTsx(["src/scripts/migrate-seven-modules.ts"], { MONGODB_URI: uri }, "inherit");
     m.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`migration exit ${code}`))));
   });
   check("migration: seven-modules seed runs", true);
