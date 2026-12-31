@@ -3,6 +3,15 @@ import { Schema, model, Document, Types } from "mongoose";
 export type LiveStreamStatus = "pending" | "live" | "ended" | "force_ended";
 
 /**
+ * Module 5 — two distinct live-stream permissions:
+ *  - "normal": ordinary users/creators who pass the admin-configured
+ *    eligibility rules (account status, age, activity, ...).
+ *  - "moderator": a special permission granted per-user by admins
+ *    (ModeratorLivePermission record) and always available to staff hosts.
+ */
+export type LiveStreamMode = "normal" | "moderator";
+
+/**
  * Per-stream monetisation of likes/comments/reactions (A5). Enabled by
  * default on staff-hosted streams (moderator/admin/superadmin hosts), off
  * for everyone else; the host can toggle it while live via
@@ -20,6 +29,8 @@ export interface ILiveStream extends Document {
   host: Types.ObjectId;
   title: string;
   description?: string;
+  /** Which live permission this stream was started under. */
+  mode: LiveStreamMode;
   subsOnly: boolean;
   giftsEnabled: boolean;
   paidInteractions: PaidInteractionsSettings;
@@ -62,6 +73,12 @@ const LiveStreamSchema = new Schema<ILiveStream>(
     host: { type: Schema.Types.ObjectId, ref: "User", required: true },
     title: { type: String, required: true, maxlength: 200 },
     description: { type: String, maxlength: 1000 },
+    mode: {
+      type: String,
+      enum: ["normal", "moderator"],
+      default: "normal",
+      index: true,
+    },
     subsOnly: { type: Boolean, default: false },
     giftsEnabled: { type: Boolean, default: true },
     paidInteractions: {

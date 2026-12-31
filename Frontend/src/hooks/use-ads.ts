@@ -150,14 +150,15 @@ export function useAdConfig() {
   });
 }
 
-export function useCalculateAdPrice(advertisingMinutes: number, campaignDurationDays: number) {
+export function useCalculateAdPrice(advertisingMinutes: number, campaignDurationDays: number, placement?: "feed" | "story" | "reels" | undefined) {
   return useQuery({
-    queryKey: ["ads", "calculate-price", advertisingMinutes, campaignDurationDays],
+    queryKey: ["ads", "calculate-price", advertisingMinutes, campaignDurationDays, placement ?? "global"],
     queryFn: async () => {
       try {
         const res = await api.post<{ price: AdPriceResult }>("/ads/calculate-price", {
           advertisingMinutes,
           campaignDurationDays,
+          placement,
         });
         return res?.price;
       } catch (err) {
@@ -675,5 +676,24 @@ export function useUpdateSuperadminAdSettings() {
       queryClient.invalidateQueries({ queryKey: ["staff", "settings", "ads"] });
       queryClient.invalidateQueries({ queryKey: ["ads", "config"] });
     },
+  });
+}
+
+// ── Module 2: admin-configured advertising placements ───────────────────────
+
+export interface AdPlacementPublic {
+  key: "feed" | "story" | "reels";
+  label: string;
+  description: string;
+  rwfPerMinute: number;
+  gpPerMinute: number;
+}
+
+export function useAdPlacements() {
+  return useQuery({
+    queryKey: ["ads", "placements"],
+    queryFn: () =>
+      api.get<{ placements: AdPlacementPublic[] }>("/ads/placements"),
+    staleTime: 60_000,
   });
 }

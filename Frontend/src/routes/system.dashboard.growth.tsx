@@ -253,8 +253,8 @@ function GrowthPage() {
             <AdminCard className="p-5">
               <AdminCardHeader title="Recorded device sessions" subtitle="Device labels saved when users open account settings; partial coverage, not all app visits." />
               <div className="mt-4 space-y-3">
-                {(data.deviceBreakdown || []).length ? data.deviceBreakdown.map((device) => {
-                  const total = data.deviceBreakdown.reduce((sum, item) => sum + item.sessions, 0);
+                {(data.deviceBreakdown ?? []).length ? data.deviceBreakdown!.map((device) => {
+                  const total = data.deviceBreakdown!.reduce((sum, item) => sum + item.sessions, 0);
                   const percent = total ? Math.round((device.sessions / total) * 100) : 0;
                   return <div key={device.device}><div className="mb-1 flex justify-between gap-3 text-xs"><span className="font-semibold">{device.device}</span><span className="tabular-nums text-muted-foreground">{formatCount(device.sessions)} · {percent}%</span></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} /></div></div>;
                 }) : <AdminEmptyState icon={Smartphone} title="No recorded device sessions" description="Device insights appear when account settings save device-session records." />}

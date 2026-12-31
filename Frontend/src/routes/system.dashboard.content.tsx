@@ -138,12 +138,12 @@ function ContentManagementPage() {
   const posts = data?.posts ?? [];
   const statusOptions = [
     { id: "all" as const, label: "All content", count: Object.values(counts).reduce((sum, value) => sum + value, 0) },
-    { id: "published" as const, label: "Published", count: counts.published ?? 0 },
-    { id: "scheduled" as const, label: "Scheduled", count: counts.scheduled ?? 0 },
-    { id: "draft" as const, label: "Drafts", count: counts.draft ?? 0 },
-    { id: "processing" as const, label: "Processing", count: counts.processing ?? 0 },
-    { id: "rejected" as const, label: "Rejected", count: counts.rejected ?? 0 },
-    { id: "removed" as const, label: "Removed", count: counts.removed ?? 0 },
+    { id: "published" as const, label: "Published", count: counts["published"] ?? 0 },
+    { id: "scheduled" as const, label: "Scheduled", count: counts["scheduled"] ?? 0 },
+    { id: "draft" as const, label: "Drafts", count: counts["draft"] ?? 0 },
+    { id: "processing" as const, label: "Processing", count: counts["processing"] ?? 0 },
+    { id: "rejected" as const, label: "Rejected", count: counts["rejected"] ?? 0 },
+    { id: "removed" as const, label: "Removed", count: counts["removed"] ?? 0 },
   ];
 
   if (!canView) {
@@ -170,11 +170,11 @@ function ContentManagementPage() {
       />
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
-        <AdminStatCard icon={FileText} label="All posts" value={formatCount(statusOptions[0].count ?? 0)} tone="primary" />
-        <AdminStatCard icon={CheckCircle2} label="Published" value={formatCount(counts.published ?? 0)} tone="success" />
-        <AdminStatCard icon={RefreshCw} label="Processing" value={formatCount(counts.processing ?? 0)} tone="warning" />
-        <AdminStatCard icon={ShieldCheck} label="Rejected" value={formatCount(counts.rejected ?? 0)} tone="danger" />
-        <AdminStatCard icon={Trash2} label="Removed" value={formatCount(counts.removed ?? 0)} tone="muted" />
+        <AdminStatCard icon={FileText} label="All posts" value={formatCount(statusOptions[0]!.count ?? 0)} tone="primary" />
+        <AdminStatCard icon={CheckCircle2} label="Published" value={formatCount(counts["published"] ?? 0)} tone="success" />
+        <AdminStatCard icon={RefreshCw} label="Processing" value={formatCount(counts["processing"] ?? 0)} tone="warning" />
+        <AdminStatCard icon={ShieldCheck} label="Rejected" value={formatCount(counts["rejected"] ?? 0)} tone="danger" />
+        <AdminStatCard icon={Trash2} label="Removed" value={formatCount(counts["removed"] ?? 0)} tone="muted" />
       </div>
 
       <AdminCard className="p-4 sm:p-5">

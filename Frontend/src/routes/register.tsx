@@ -34,6 +34,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { GAvatar, VerifiedBadge } from "@/components/common/GAvatar";
 import { isEmail, passwordScore, interestTopics } from "@/lib/auth-context";
+import { LocationSelector } from "@/components/auth/LocationSelector";
+import { EMPTY_LOCATION, validateLocation, type UserLocationValue } from "@/lib/locations";
 import { useAuth } from "@/lib/auth-context";
 import { api, uploadFile, mediaUrl, PublicUser } from "@/lib/api-client";
 import { formatCount } from "@/lib/format";
@@ -61,7 +63,7 @@ export const Route = createFileRoute("/register")({
 });
 
 const hues = [205, 235, 186, 250, 168, 196, 145, 220];
-const TOTAL = 4;
+const TOTAL = 5;
 const MIN_CREATORS_TO_FOLLOW = 5;
 
 function RegisterPage() {
@@ -81,7 +83,10 @@ function RegisterPage() {
   const [username, setUsername] = useState("");
   const [dob, setDob] = useState("");
 
-  // Step 3: Profile Setup (Avatar Color or Photo, Bio, Account Type)
+  // Step 3: Location (Module 1 — coarse administrative geography, no GPS)
+  const [location, setLocation] = useState<UserLocationValue>(EMPTY_LOCATION);
+
+  // Step 4: Profile Setup (Avatar Color or Photo, Bio, Account Type)
   const [hue, setHue] = useState(205);
   const [avatarMode, setAvatarMode] = useState<"color" | "image">("color");
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -92,7 +97,7 @@ function RegisterPage() {
   const [isCreator, setIsCreator] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Step 4: Interests & Esteem Creators
+  // Step 5: Interests & Esteem Creators
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
   const [topCreators, setTopCreators] = useState<PublicUser[]>([]);
   const [loadingCreators, setLoadingCreators] = useState(false);
@@ -104,6 +109,7 @@ function RegisterPage() {
     password?: string;
     username?: string;
     dob?: string;
+    location?: string;
     step4?: string;
   };
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -138,7 +144,7 @@ function RegisterPage() {
 
   // Fetch suggested top creators when reaching step 4
   useEffect(() => {
-    if (step === 4 && topCreators.length === 0) {
+    if (step === 5 && topCreators.length === 0) {
       setLoadingCreators(true);
       const queryInterests = selectedInterests.join(",");
       api
@@ -230,9 +236,13 @@ function RegisterPage() {
         e.dob = "You must be at least 13 years old.";
     }
     if (step === 3) {
-      // Step 3 is valid, nothing strictly required beyond options
+      const locationError = validateLocation(location, false);
+      if (locationError) e.location = locationError;
     }
     if (step === 4) {
+      // Step 4 is valid, nothing strictly required beyond options
+    }
+    if (step === 5) {
       if (selectedCreators.length < MIN_CREATORS_TO_FOLLOW) {
         e.step4 = `Please esteem at least ${MIN_CREATORS_TO_FOLLOW} creators or users to personalize your feed (${selectedCreators.length}/${MIN_CREATORS_TO_FOLLOW} selected).`;
       }
@@ -270,6 +280,15 @@ function RegisterPage() {
         interests: selectedInterests,
         followingUsernames: selectedCreators,
         onboarded: true,
+        location: location.country
+          ? {
+              country: location.country,
+              province: location.province || undefined,
+              district: location.district || undefined,
+              sector: location.sector || undefined,
+              city: location.city || undefined,
+            }
+          : undefined,
       });
 
       // Synchronize follow cache immediately so feed and buttons are populated
@@ -314,18 +333,22 @@ function RegisterPage() {
   return (
     <AuthLayout
       title={
-        step === 4
+        step === 5
           ? "What are you into?"
-          : step === 3
+          : step === 4
             ? "Build your profile"
-            : "Create your account"
+            : step === 3
+              ? "Where are you based?"
+              : "Create your account"
       }
       subtitle={
-        step === 4
+        step === 5
           ? `Pick topics and esteem at least ${MIN_CREATORS_TO_FOLLOW} creators to shape your feed.`
-          : step === 3
+          : step === 4
             ? "Choose your account type, avatar and write a short bio."
-            : "Four short steps and your personalized feed is ready."
+            : step === 3
+              ? "This helps tailor advertising and creator programs to your region."
+              : "Five short steps and your personalized feed is ready."
       }
       back={{ to: "/welcome", label: "Back to welcome" }}
     >
@@ -427,8 +450,16 @@ function RegisterPage() {
               </>
             )}
 
-            {/* STEP 3: Profile Setup (Avatar Upload or Color, Bio, Creator Toggle) */}
+            {/* STEP 3: Location (Module 1) */}
             {step === 3 && (
+              <div className="space-y-4">
+                <LocationSelector value={location} onChange={setLocation} idPrefix="reg" />
+                {errors.location && <p className="text-sm text-danger">{errors.location}</p>}
+              </div>
+            )}
+
+            {/* STEP 4: Profile Setup (Avatar Upload or Color, Bio, Creator Toggle) */}
+            {step === 4 && (
               <>
                 <div className="space-y-1.5">
                   <p className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
@@ -657,8 +688,8 @@ function RegisterPage() {
               </>
             )}
 
-            {/* STEP 4: "What are you into?" & Esteem Top Creators */}
-            {step === 4 && (
+            {/* STEP 5: "What are you into?" & Esteem Top Creators */}
+            {step === 5 && (
               <div className="space-y-5">
                 {/* 1. Topics Selection */}
                 <div className="space-y-2.5">

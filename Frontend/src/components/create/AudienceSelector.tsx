@@ -30,7 +30,7 @@ export function AudienceSelector({
   className,
 }: AudienceSelectorProps) {
   if (compact) {
-    const selected = AUDIENCES.find((a) => a.id === value) ?? AUDIENCES[0];
+    const selected = AUDIENCES.find((a) => a.id === value) ?? AUDIENCES[0]!;
     const SelectedIcon = selected.icon;
     return (
       <div className={cn("min-w-0 max-w-full", className)}>

@@ -2,6 +2,9 @@ import { Router, Response } from "express";
 import { Advertisement } from "../../../../models/Advertisement";
 import { AuditLog } from "../../../../models/AuditLog";
 import { authenticateStaff, requirePermission, getEffectiveStaffPermissions, AuthenticatedRequest } from "../../../../middleware/rbac";
+// Module 2 — placement configuration management
+import { getAdPlacements, updateAdPlacements } from "../../../../lib/adPlacements";
+import { logAudit } from "../../../../utils/auditLogger";
 import { notify } from "../../../../lib/notify";
 import { refundAdPoints } from "../../../../lib/adPoints";
 import { applyLedgerEntry } from "../../../../lib/wallet";
@@ -496,6 +499,35 @@ router.post("/:id/refund", authenticateStaff, requirePermission("ads.manage"), a
     }
   } catch (error: any) {
     return res.status(500).json({ error: "Failed to process refund", details: error.message });
+  }
+});
+
+// ── Module 2: advertising placement (location) management ────────────────────
+
+// GET /api/v1/system/ads/placements
+router.get("/placements", authenticateStaff, requirePermission("ads.view"), async (_req: AuthenticatedRequest, res: Response) => {
+  try {
+    const placements = await getAdPlacements();
+    return res.json({ placements });
+  } catch {
+    return res.status(500).json({ error: "Failed to load advertising placements" });
+  }
+});
+
+// PUT /api/v1/system/ads/placements — enable/disable placements, edit labels,
+// descriptions and per-placement rates. Audited.
+router.put("/placements", authenticateStaff, requirePermission("ads.placements.manage"), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const placements = await updateAdPlacements(req.body?.placements, req.staffUser!.userId);
+    await logAudit({
+      actor: req.staffUser!.userId,
+      actorUsername: req.staffUser!.username,
+      action: "ads.placements_updated",
+      meta: { placements },
+    });
+    return res.json({ placements });
+  } catch (error: unknown) {
+    return res.status(400).json({ error: "Invalid placement configuration", details: error instanceof Error ? error.message : undefined });
   }
 });
 

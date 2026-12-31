@@ -15,7 +15,11 @@ export type TransactionKind =
   | "ad_points_refund"
   | "live_like"
   | "live_comment"
-  | "live_reaction";
+  | "live_reaction"
+  /** Module 3 — payment for publishing a video longer than the free limit. */
+  | "upload_payment"
+  /** Module 4 — premium / premium-plus story frame subscription purchase. */
+  | "story_subscription";
 
 export type TransactionStatus = "created" | "pending" | "completed" | "failed" | "cancelled" | "expired";
 
@@ -67,6 +71,8 @@ const TransactionSchema = new Schema<ITransaction>(
         "live_like",
         "live_comment",
         "live_reaction",
+        "upload_payment",
+        "story_subscription",
       ],
       required: true,
     },
@@ -97,5 +103,9 @@ TransactionSchema.index({ wallet: 1, createdAt: -1 });
 TransactionSchema.index({ status: 1, kind: 1 });
 TransactionSchema.index({ momoReferenceId: 1, status: 1 });
 TransactionSchema.index({ relatedAd: 1 });
+// Module 3/4: entitlement lookups find the completed platform payment for a
+// specific uploaded media item or subscription tier purchase.
+TransactionSchema.index({ user: 1, kind: 1, "metadata.mediaId": 1, status: 1 });
+TransactionSchema.index({ user: 1, kind: 1, "metadata.tier": 1, status: 1 });
 
 export const Transaction = model<ITransaction>("Transaction", TransactionSchema);

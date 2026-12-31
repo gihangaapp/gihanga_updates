@@ -10,6 +10,7 @@ import { verifyStaffAccessToken } from "../../../lib/jwt";
 import { UserInteraction } from "../../../models/UserInteraction";
 import { getAdConfig } from "../../../lib/adConfig";
 import { calculateAdPrice, validateAdMinutes, validateCampaignDays } from "../../../lib/adPricing";
+import { getAdPlacements, ratesForPlacement } from "../../../lib/adPlacements";
 import { notifyStaff } from "../../../lib/staffNotify";
 import { notify } from "../../../lib/notify";
 import { moderationActive } from "../../../middleware/upload";
@@ -72,12 +73,35 @@ router.get("/config", async (_req, res: Response) => {
   }
 });
 
+// GET /api/v1/ads/placements — Module 2: the admin-configured advertising
+// locations an advertiser can choose from, with their effective rates.
+router.get("/placements", async (_req, res: Response) => {
+  try {
+    const [config, placements] = await Promise.all([getAdConfig(), getAdPlacements()]);
+    return res.json({
+      placements: placements
+        .filter((p) => p.enabled)
+        .map((p) => ({
+          key: p.key,
+          label: p.label,
+          description: p.description,
+          rwfPerMinute: p.rwfPerMinute ?? config.rwfPerMinute,
+          gpPerMinute: p.gpPerMinute ?? config.gpPerMinute,
+        })),
+      config,
+    });
+  } catch {
+    return res.status(500).json({ error: "Failed to load advertising placements" });
+  }
+});
+
 // POST /api/v1/ads/calculate-price — Authoritative server-side price calculator
 router.post("/calculate-price", async (req, res: Response) => {
   try {
-    const { advertisingMinutes, campaignDurationDays } = req.body;
+    const { advertisingMinutes, campaignDurationDays, placement } = req.body;
     const minutes = Number(advertisingMinutes) || 1;
     const days = Number(campaignDurationDays) || 1;
+    const placementKey = ["feed", "story", "reels"].includes(placement) ? (placement as "feed" | "story" | "reels") : undefined;
 
     const config = await getAdConfig();
     const minutesCheck = validateAdMinutes(minutes, config);
@@ -86,7 +110,16 @@ router.post("/calculate-price", async (req, res: Response) => {
     const daysCheck = validateCampaignDays(days, config);
     if (!daysCheck.valid) return res.status(400).json({ error: daysCheck.error });
 
-    const price = calculateAdPrice({ advertisingMinutes: minutes, campaignDurationDays: days }, config);
+    // Module 2: when a placement is supplied, its admin-configured rates apply.
+    let placementRates: { rwfPerMinute: number; gpPerMinute: number } | undefined;
+    if (placementKey) {
+      const placements = await getAdPlacements();
+      const entry = placements.find((p) => p.key === placementKey && p.enabled);
+      if (!entry) return res.status(400).json({ error: "Selected placement is not available" });
+      placementRates = ratesForPlacement(placements, placementKey, config);
+    }
+
+    const price = calculateAdPrice({ advertisingMinutes: minutes, campaignDurationDays: days, placement: placementKey, placementRates }, config);
     return res.json({ price });
   } catch (error: any) {
     return res.status(500).json({ error: "Failed to calculate advertisement price", details: error.message });
@@ -157,11 +190,18 @@ router.post("/", authenticateConsumer, async (req: AuthenticatedRequest, res: Re
     const daysCheck = validateCampaignDays(days, config);
     if (!daysCheck.valid) return res.status(400).json({ error: daysCheck.error });
 
+    // Module 2: placement must be one the admin enabled; its rates apply.
+    const placements = await getAdPlacements();
+    const placementEntry = placements.find((p) => p.key === placement);
+    if (!placementEntry) return res.status(400).json({ error: "Invalid placement" });
+    if (!placementEntry.enabled) return res.status(400).json({ error: "This advertising placement is not currently available" });
+    const placementRates = ratesForPlacement(placements, placement, config);
+
     if (mediaType === "video" && videoDurationSeconds && Number(videoDurationSeconds) > config.maxVideoDurationSeconds) {
       return res.status(400).json({ error: `Video duration cannot exceed ${config.maxVideoDurationSeconds} seconds` });
     }
 
-    const price = calculateAdPrice({ advertisingMinutes: minutes, campaignDurationDays: days }, config);
+    const price = calculateAdPrice({ advertisingMinutes: minutes, campaignDurationDays: days, placement, placementRates }, config);
     const cleanInterests = Array.isArray(targeting?.interests)
       ? [...new Set(targeting.interests.map((value: unknown) => String(value).trim().toLowerCase()).filter(Boolean))].slice(0, 20)
       : [];

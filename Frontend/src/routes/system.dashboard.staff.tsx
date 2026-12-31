@@ -56,7 +56,7 @@ function StaffManagementPage() {
     username: "",
     email: "",
     password: "",
-    role: "moderator" as "moderator" | "admin",
+    role: "moderator" as "moderator" | "admin" | "superadmin",
   });
 
   const staff = data?.staff ?? [];

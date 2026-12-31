@@ -57,6 +57,7 @@ import { Route as SystemDashboardGrowthRouteImport } from './routes/system.dashb
 import { Route as SystemDashboardGuidelinesRouteImport } from './routes/system.dashboard.guidelines'
 import { Route as SystemDashboardLiveRouteImport } from './routes/system.dashboard.live'
 import { Route as SystemDashboardModerationRouteImport } from './routes/system.dashboard.moderation'
+import { Route as SystemDashboardMonetizationRouteImport } from './routes/system.dashboard.monetization'
 import { Route as SystemDashboardMyPerformanceRouteImport } from './routes/system.dashboard.my-performance'
 import { Route as SystemDashboardOperationsRouteImport } from './routes/system.dashboard.operations'
 import { Route as SystemDashboardPaymentsRouteImport } from './routes/system.dashboard.payments'
@@ -65,10 +66,12 @@ import { Route as SystemDashboardRewardsRouteImport } from './routes/system.dash
 import { Route as SystemDashboardSecurityRouteImport } from './routes/system.dashboard.security'
 import { Route as SystemDashboardSettingsRouteImport } from './routes/system.dashboard.settings'
 import { Route as SystemDashboardStaffRouteImport } from './routes/system.dashboard.staff'
+import { Route as SystemDashboardStoryFramesRouteImport } from './routes/system.dashboard.story-frames'
 import { Route as SystemDashboardStoryReviewRouteImport } from './routes/system.dashboard.story-review'
 import { Route as SystemDashboardSupportRouteImport } from './routes/system.dashboard.support'
 import { Route as SystemDashboardSystemControlRouteImport } from './routes/system.dashboard.system-control'
 import { Route as SystemDashboardTrendingRouteImport } from './routes/system.dashboard.trending'
+import { Route as SystemDashboardUploadPricingRouteImport } from './routes/system.dashboard.upload-pricing'
 import { Route as SystemDashboardUserIntelligenceRouteImport } from './routes/system.dashboard.user-intelligence'
 import { Route as SystemDashboardUserInvestigationsRouteImport } from './routes/system.dashboard.user-investigations'
 import { Route as SystemDashboardVerificationRouteImport } from './routes/system.dashboard.verification'
@@ -323,6 +326,12 @@ const SystemDashboardModerationRoute =
     path: '/moderation',
     getParentRoute: () => SystemDashboardRoute,
   } as any)
+const SystemDashboardMonetizationRoute =
+  SystemDashboardMonetizationRouteImport.update({
+    id: '/monetization',
+    path: '/monetization',
+    getParentRoute: () => SystemDashboardRoute,
+  } as any)
 const SystemDashboardMyPerformanceRoute =
   SystemDashboardMyPerformanceRouteImport.update({
     id: '/my-performance',
@@ -366,6 +375,12 @@ const SystemDashboardStaffRoute = SystemDashboardStaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => SystemDashboardRoute,
 } as any)
+const SystemDashboardStoryFramesRoute =
+  SystemDashboardStoryFramesRouteImport.update({
+    id: '/story-frames',
+    path: '/story-frames',
+    getParentRoute: () => SystemDashboardRoute,
+  } as any)
 const SystemDashboardStoryReviewRoute =
   SystemDashboardStoryReviewRouteImport.update({
     id: '/story-review',
@@ -388,6 +403,12 @@ const SystemDashboardTrendingRoute = SystemDashboardTrendingRouteImport.update({
   path: '/trending',
   getParentRoute: () => SystemDashboardRoute,
 } as any)
+const SystemDashboardUploadPricingRoute =
+  SystemDashboardUploadPricingRouteImport.update({
+    id: '/upload-pricing',
+    path: '/upload-pricing',
+    getParentRoute: () => SystemDashboardRoute,
+  } as any)
 const SystemDashboardUserIntelligenceRoute =
   SystemDashboardUserIntelligenceRouteImport.update({
     id: '/user-intelligence',
@@ -455,6 +476,7 @@ export interface FileRoutesByFullPath {
   '/system/dashboard/guidelines': typeof SystemDashboardGuidelinesRoute
   '/system/dashboard/live': typeof SystemDashboardLiveRoute
   '/system/dashboard/moderation': typeof SystemDashboardModerationRoute
+  '/system/dashboard/monetization': typeof SystemDashboardMonetizationRoute
   '/system/dashboard/my-performance': typeof SystemDashboardMyPerformanceRoute
   '/system/dashboard/operations': typeof SystemDashboardOperationsRoute
   '/system/dashboard/payments': typeof SystemDashboardPaymentsRoute
@@ -463,10 +485,12 @@ export interface FileRoutesByFullPath {
   '/system/dashboard/security': typeof SystemDashboardSecurityRoute
   '/system/dashboard/settings': typeof SystemDashboardSettingsRoute
   '/system/dashboard/staff': typeof SystemDashboardStaffRoute
+  '/system/dashboard/story-frames': typeof SystemDashboardStoryFramesRoute
   '/system/dashboard/story-review': typeof SystemDashboardStoryReviewRoute
   '/system/dashboard/support': typeof SystemDashboardSupportRoute
   '/system/dashboard/system-control': typeof SystemDashboardSystemControlRoute
   '/system/dashboard/trending': typeof SystemDashboardTrendingRoute
+  '/system/dashboard/upload-pricing': typeof SystemDashboardUploadPricingRoute
   '/system/dashboard/user-intelligence': typeof SystemDashboardUserIntelligenceRoute
   '/system/dashboard/user-investigations': typeof SystemDashboardUserInvestigationsRoute
   '/system/dashboard/verification': typeof SystemDashboardVerificationRoute
@@ -519,6 +543,7 @@ export interface FileRoutesByTo {
   '/system/dashboard/guidelines': typeof SystemDashboardGuidelinesRoute
   '/system/dashboard/live': typeof SystemDashboardLiveRoute
   '/system/dashboard/moderation': typeof SystemDashboardModerationRoute
+  '/system/dashboard/monetization': typeof SystemDashboardMonetizationRoute
   '/system/dashboard/my-performance': typeof SystemDashboardMyPerformanceRoute
   '/system/dashboard/operations': typeof SystemDashboardOperationsRoute
   '/system/dashboard/payments': typeof SystemDashboardPaymentsRoute
@@ -527,10 +552,12 @@ export interface FileRoutesByTo {
   '/system/dashboard/security': typeof SystemDashboardSecurityRoute
   '/system/dashboard/settings': typeof SystemDashboardSettingsRoute
   '/system/dashboard/staff': typeof SystemDashboardStaffRoute
+  '/system/dashboard/story-frames': typeof SystemDashboardStoryFramesRoute
   '/system/dashboard/story-review': typeof SystemDashboardStoryReviewRoute
   '/system/dashboard/support': typeof SystemDashboardSupportRoute
   '/system/dashboard/system-control': typeof SystemDashboardSystemControlRoute
   '/system/dashboard/trending': typeof SystemDashboardTrendingRoute
+  '/system/dashboard/upload-pricing': typeof SystemDashboardUploadPricingRoute
   '/system/dashboard/user-intelligence': typeof SystemDashboardUserIntelligenceRoute
   '/system/dashboard/user-investigations': typeof SystemDashboardUserInvestigationsRoute
   '/system/dashboard/verification': typeof SystemDashboardVerificationRoute
@@ -585,6 +612,7 @@ export interface FileRoutesById {
   '/system/dashboard/guidelines': typeof SystemDashboardGuidelinesRoute
   '/system/dashboard/live': typeof SystemDashboardLiveRoute
   '/system/dashboard/moderation': typeof SystemDashboardModerationRoute
+  '/system/dashboard/monetization': typeof SystemDashboardMonetizationRoute
   '/system/dashboard/my-performance': typeof SystemDashboardMyPerformanceRoute
   '/system/dashboard/operations': typeof SystemDashboardOperationsRoute
   '/system/dashboard/payments': typeof SystemDashboardPaymentsRoute
@@ -593,10 +621,12 @@ export interface FileRoutesById {
   '/system/dashboard/security': typeof SystemDashboardSecurityRoute
   '/system/dashboard/settings': typeof SystemDashboardSettingsRoute
   '/system/dashboard/staff': typeof SystemDashboardStaffRoute
+  '/system/dashboard/story-frames': typeof SystemDashboardStoryFramesRoute
   '/system/dashboard/story-review': typeof SystemDashboardStoryReviewRoute
   '/system/dashboard/support': typeof SystemDashboardSupportRoute
   '/system/dashboard/system-control': typeof SystemDashboardSystemControlRoute
   '/system/dashboard/trending': typeof SystemDashboardTrendingRoute
+  '/system/dashboard/upload-pricing': typeof SystemDashboardUploadPricingRoute
   '/system/dashboard/user-intelligence': typeof SystemDashboardUserIntelligenceRoute
   '/system/dashboard/user-investigations': typeof SystemDashboardUserInvestigationsRoute
   '/system/dashboard/verification': typeof SystemDashboardVerificationRoute
@@ -652,6 +682,7 @@ export interface FileRouteTypes {
     | '/system/dashboard/guidelines'
     | '/system/dashboard/live'
     | '/system/dashboard/moderation'
+    | '/system/dashboard/monetization'
     | '/system/dashboard/my-performance'
     | '/system/dashboard/operations'
     | '/system/dashboard/payments'
@@ -660,10 +691,12 @@ export interface FileRouteTypes {
     | '/system/dashboard/security'
     | '/system/dashboard/settings'
     | '/system/dashboard/staff'
+    | '/system/dashboard/story-frames'
     | '/system/dashboard/story-review'
     | '/system/dashboard/support'
     | '/system/dashboard/system-control'
     | '/system/dashboard/trending'
+    | '/system/dashboard/upload-pricing'
     | '/system/dashboard/user-intelligence'
     | '/system/dashboard/user-investigations'
     | '/system/dashboard/verification'
@@ -716,6 +749,7 @@ export interface FileRouteTypes {
     | '/system/dashboard/guidelines'
     | '/system/dashboard/live'
     | '/system/dashboard/moderation'
+    | '/system/dashboard/monetization'
     | '/system/dashboard/my-performance'
     | '/system/dashboard/operations'
     | '/system/dashboard/payments'
@@ -724,10 +758,12 @@ export interface FileRouteTypes {
     | '/system/dashboard/security'
     | '/system/dashboard/settings'
     | '/system/dashboard/staff'
+    | '/system/dashboard/story-frames'
     | '/system/dashboard/story-review'
     | '/system/dashboard/support'
     | '/system/dashboard/system-control'
     | '/system/dashboard/trending'
+    | '/system/dashboard/upload-pricing'
     | '/system/dashboard/user-intelligence'
     | '/system/dashboard/user-investigations'
     | '/system/dashboard/verification'
@@ -781,6 +817,7 @@ export interface FileRouteTypes {
     | '/system/dashboard/guidelines'
     | '/system/dashboard/live'
     | '/system/dashboard/moderation'
+    | '/system/dashboard/monetization'
     | '/system/dashboard/my-performance'
     | '/system/dashboard/operations'
     | '/system/dashboard/payments'
@@ -789,10 +826,12 @@ export interface FileRouteTypes {
     | '/system/dashboard/security'
     | '/system/dashboard/settings'
     | '/system/dashboard/staff'
+    | '/system/dashboard/story-frames'
     | '/system/dashboard/story-review'
     | '/system/dashboard/support'
     | '/system/dashboard/system-control'
     | '/system/dashboard/trending'
+    | '/system/dashboard/upload-pricing'
     | '/system/dashboard/user-intelligence'
     | '/system/dashboard/user-investigations'
     | '/system/dashboard/verification'
@@ -1168,6 +1207,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SystemDashboardModerationRouteImport
       parentRoute: typeof SystemDashboardRoute
     }
+    '/system/dashboard/monetization': {
+      id: '/system/dashboard/monetization'
+      path: '/monetization'
+      fullPath: '/system/dashboard/monetization'
+      preLoaderRoute: typeof SystemDashboardMonetizationRouteImport
+      parentRoute: typeof SystemDashboardRoute
+    }
     '/system/dashboard/my-performance': {
       id: '/system/dashboard/my-performance'
       path: '/my-performance'
@@ -1224,6 +1270,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SystemDashboardStaffRouteImport
       parentRoute: typeof SystemDashboardRoute
     }
+    '/system/dashboard/story-frames': {
+      id: '/system/dashboard/story-frames'
+      path: '/story-frames'
+      fullPath: '/system/dashboard/story-frames'
+      preLoaderRoute: typeof SystemDashboardStoryFramesRouteImport
+      parentRoute: typeof SystemDashboardRoute
+    }
     '/system/dashboard/story-review': {
       id: '/system/dashboard/story-review'
       path: '/story-review'
@@ -1250,6 +1303,13 @@ declare module '@tanstack/react-router' {
       path: '/trending'
       fullPath: '/system/dashboard/trending'
       preLoaderRoute: typeof SystemDashboardTrendingRouteImport
+      parentRoute: typeof SystemDashboardRoute
+    }
+    '/system/dashboard/upload-pricing': {
+      id: '/system/dashboard/upload-pricing'
+      path: '/upload-pricing'
+      fullPath: '/system/dashboard/upload-pricing'
+      preLoaderRoute: typeof SystemDashboardUploadPricingRouteImport
       parentRoute: typeof SystemDashboardRoute
     }
     '/system/dashboard/user-intelligence': {
@@ -1305,6 +1365,7 @@ interface SystemDashboardRouteChildren {
   SystemDashboardGuidelinesRoute: typeof SystemDashboardGuidelinesRoute
   SystemDashboardLiveRoute: typeof SystemDashboardLiveRoute
   SystemDashboardModerationRoute: typeof SystemDashboardModerationRoute
+  SystemDashboardMonetizationRoute: typeof SystemDashboardMonetizationRoute
   SystemDashboardMyPerformanceRoute: typeof SystemDashboardMyPerformanceRoute
   SystemDashboardOperationsRoute: typeof SystemDashboardOperationsRoute
   SystemDashboardPaymentsRoute: typeof SystemDashboardPaymentsRoute
@@ -1313,10 +1374,12 @@ interface SystemDashboardRouteChildren {
   SystemDashboardSecurityRoute: typeof SystemDashboardSecurityRoute
   SystemDashboardSettingsRoute: typeof SystemDashboardSettingsRoute
   SystemDashboardStaffRoute: typeof SystemDashboardStaffRoute
+  SystemDashboardStoryFramesRoute: typeof SystemDashboardStoryFramesRoute
   SystemDashboardStoryReviewRoute: typeof SystemDashboardStoryReviewRoute
   SystemDashboardSupportRoute: typeof SystemDashboardSupportRoute
   SystemDashboardSystemControlRoute: typeof SystemDashboardSystemControlRoute
   SystemDashboardTrendingRoute: typeof SystemDashboardTrendingRoute
+  SystemDashboardUploadPricingRoute: typeof SystemDashboardUploadPricingRoute
   SystemDashboardUserIntelligenceRoute: typeof SystemDashboardUserIntelligenceRoute
   SystemDashboardUserInvestigationsRoute: typeof SystemDashboardUserInvestigationsRoute
   SystemDashboardVerificationRoute: typeof SystemDashboardVerificationRoute
@@ -1343,6 +1406,7 @@ const SystemDashboardRouteChildren: SystemDashboardRouteChildren = {
   SystemDashboardGuidelinesRoute: SystemDashboardGuidelinesRoute,
   SystemDashboardLiveRoute: SystemDashboardLiveRoute,
   SystemDashboardModerationRoute: SystemDashboardModerationRoute,
+  SystemDashboardMonetizationRoute: SystemDashboardMonetizationRoute,
   SystemDashboardMyPerformanceRoute: SystemDashboardMyPerformanceRoute,
   SystemDashboardOperationsRoute: SystemDashboardOperationsRoute,
   SystemDashboardPaymentsRoute: SystemDashboardPaymentsRoute,
@@ -1351,10 +1415,12 @@ const SystemDashboardRouteChildren: SystemDashboardRouteChildren = {
   SystemDashboardSecurityRoute: SystemDashboardSecurityRoute,
   SystemDashboardSettingsRoute: SystemDashboardSettingsRoute,
   SystemDashboardStaffRoute: SystemDashboardStaffRoute,
+  SystemDashboardStoryFramesRoute: SystemDashboardStoryFramesRoute,
   SystemDashboardStoryReviewRoute: SystemDashboardStoryReviewRoute,
   SystemDashboardSupportRoute: SystemDashboardSupportRoute,
   SystemDashboardSystemControlRoute: SystemDashboardSystemControlRoute,
   SystemDashboardTrendingRoute: SystemDashboardTrendingRoute,
+  SystemDashboardUploadPricingRoute: SystemDashboardUploadPricingRoute,
   SystemDashboardUserIntelligenceRoute: SystemDashboardUserIntelligenceRoute,
   SystemDashboardUserInvestigationsRoute:
     SystemDashboardUserInvestigationsRoute,

@@ -35,6 +35,9 @@ import {
   Shield,
   ShieldCheck,
   Sparkles,
+  Coins,
+  Video,
+  Frame,
   Sun,
   Target,
   TrendingUp,
@@ -122,6 +125,8 @@ export const adminNavSections: AdminNavSection[] = [
       { to: "/system/dashboard/campaigns", label: "Ad Campaigns", icon: Target, permissions: ["ads.view"], badgeKey: "pendingCampaigns" },
       { to: "/system/dashboard/rewards", label: "Rewards & Points", icon: Award, permissions: ["rewards.view"] },
       { to: "/system/dashboard/achievements", label: "Achievement Badges", icon: Sparkles, permissions: ["achievements.view"] },
+      // Module 6 — creator monetization management
+      { to: "/system/dashboard/monetization", label: "Creator Monetization", icon: Coins, permissions: ["creators.view"] },
     ],
   },
   {
@@ -133,6 +138,9 @@ export const adminNavSections: AdminNavSection[] = [
       { to: "/system/dashboard/audit", label: "Audit & Activity History", icon: History, permissions: ["audit.viewOwn", "audit.viewAll"] },
       { to: "/system/dashboard/settings", label: "Platform Settings", icon: Settings, permissions: ["settings.view"] },
       { to: "/system/dashboard/ad-settings", label: "Ad Settings & Rates", icon: Sparkles, permissions: ["settings.view"] },
+      // Module 3 & 4 — upload pricing + story frame subscriptions
+      { to: "/system/dashboard/upload-pricing", label: "Upload Pricing", icon: Video, permissions: ["uploads.pricing.manage"] },
+      { to: "/system/dashboard/story-frames", label: "Story Frames & Subscriptions", icon: Frame, permissions: ["subscriptions.manage"] },
     ],
   },
 ];

@@ -62,6 +62,9 @@ import { Badge } from "@/components/ui/badge";
 import { useTheme } from "@/hooks/use-theme";
 import { useAuth } from "@/lib/auth-context";
 import { api, uploadFile, mediaUrl } from "@/lib/api-client";
+import { LocationSelector } from "@/components/auth/LocationSelector";
+import { enableWebPush, disableWebPush } from "@/lib/push-client";
+import { EMPTY_LOCATION, validateLocation, countryName, type UserLocationValue } from "@/lib/locations";
 import {
   useUserSettings,
   useUpdateUserSettings,
@@ -978,6 +981,19 @@ function AccountSection({
   const [dob, setDob] = useState(settings?.dob || "1998-05-14");
   const [gender, setGender] = useState(settings?.gender || "prefer_not_to_say");
   const [isSaving, setIsSaving] = useState(false);
+  // Module 1 — editable location (updates the SAME user record).
+  const [location, setLocation] = useState<UserLocationValue>(
+    user?.location
+      ? {
+          country: user.location.country,
+          province: user.location.province || "",
+          district: user.location.district || "",
+          sector: user.location.sector || "",
+          city: user.location.city || "",
+        }
+      : EMPTY_LOCATION,
+  );
+  const [locationError, setLocationError] = useState<string | null>(null);
 
   useEffect(() => {
     if (user?.name) setDisplayName(user.name);
@@ -986,9 +1002,25 @@ function AccountSection({
       setPhone(settings?.phone || user?.mtnMomoNumber || "");
     if (settings?.dob) setDob(settings.dob);
     if (settings?.gender) setGender(settings.gender);
+    if (user?.location?.country) {
+      setLocation({
+        country: user.location.country,
+        province: user.location.province || "",
+        district: user.location.district || "",
+        sector: user.location.sector || "",
+        city: user.location.city || "",
+      });
+    }
   }, [user, settings]);
 
   const handleSaveAccountInfo = async () => {
+    const locError = validateLocation(location, false);
+    if (locError) {
+      setLocationError(locError);
+      toast.error(locError);
+      return;
+    }
+    setLocationError(null);
     setIsSaving(true);
     try {
       const normalizedPhone = phone.trim() ? normalizeRwandaPhone(phone) : "";
@@ -998,6 +1030,17 @@ function AccountSection({
         phone: normalizedPhone,
         dob,
         gender,
+        ...(location.country
+          ? {
+              location: {
+                country: location.country,
+                province: location.province || null,
+                district: location.district || null,
+                sector: location.sector || null,
+                city: location.city || null,
+              },
+            }
+          : {}),
       });
       toast.success("Account information updated successfully");
     } catch (err: any) {
@@ -1119,14 +1162,31 @@ function AccountSection({
           </div>
         </div>
 
-        <div className="pt-4 flex justify-end gap-3 border-t border-border/40">
-          <Button
-            onClick={handleSaveAccountInfo}
-            disabled={isSaving}
-            className="rounded-xl font-bold text-xs h-9 px-5"
-          >
-            {isSaving ? "Saving..." : "Save Changes"}
-          </Button>
+        <div className="pt-4 space-y-4 border-t border-border/40">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-bold">Your Location</Label>
+              {location.country ? (
+                <span className="text-[10px] font-bold text-muted-foreground">
+                  {countryName(location.country)}
+                  {location.district ? ` · ${location.district}` : location.province ? ` · ${location.province}` : ""}
+                </span>
+              ) : (
+                <span className="text-[10px] text-muted-foreground">Optional</span>
+              )}
+            </div>
+            <LocationSelector value={location} onChange={setLocation} idPrefix="settings" />
+            {locationError && <p className="text-xs text-danger">{locationError}</p>}
+          </div>
+          <div className="flex justify-end gap-3">
+            <Button
+              onClick={handleSaveAccountInfo}
+              disabled={isSaving}
+              className="rounded-xl font-bold text-xs h-9 px-5"
+            >
+              {isSaving ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
         </div>
       </SettingsSection>
     </div>
@@ -1754,6 +1814,60 @@ function SecuritySection({
 // -------------------------------------------------------------
 // 6. NOTIFICATION SETTINGS
 // -------------------------------------------------------------
+/** Module 7F — browser web-push permission (works only when the backend has
+ *  VAPID keys configured; the backend confirms delivery capability). */
+function WebPushToggle() {
+  const [supported, setSupported] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [available, setAvailable] = useState(false);
+
+  useEffect(() => {
+    setSupported(
+      typeof window !== "undefined" &&
+        "serviceWorker" in navigator &&
+        "PushManager" in window &&
+        "Notification" in window,
+    );
+    setEnabled(typeof window !== "undefined" && Notification.permission === "granted");
+    api
+      .get<{ configured: boolean }>("/notifications/push/config")
+      .then((res) => setAvailable(Boolean(res.configured)))
+      .catch(() => setAvailable(false));
+  }, []);
+
+  if (!supported) return null;
+
+  return (
+    <SettingsToggle
+      id="webPush"
+      label="Browser push notifications"
+      hint={
+        !available
+          ? "Push delivery is not configured on this deployment yet — enabling prepares your browser for when it is."
+          : "Delivered even when Gihanga is not open in a tab."
+      }
+      checked={enabled}
+      onChange={async (val) => {
+        setBusy(true);
+        try {
+          if (val) {
+            const result = await enableWebPush();
+            setEnabled(result.ok);
+            toast[result.ok ? "success" : "error"](result.message);
+          } else {
+            await disableWebPush();
+            setEnabled(false);
+            toast.success("Push notifications disabled.");
+          }
+        } finally {
+          setBusy(false);
+        }
+      }}
+    />
+  );
+}
+
 function NotificationsSection({
   settings,
   onSave,
@@ -1768,6 +1882,8 @@ function NotificationsSection({
         description="Choose which interactions trigger instant notifications on your device."
         icon={Bell}
       >
+        <WebPushToggle />
+
         <SettingsToggle
           id="pushLikes"
           label="Likes & Reactions"

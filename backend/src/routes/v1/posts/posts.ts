@@ -21,8 +21,32 @@ import { cancelJobsForContent, retryFailedJob } from "../../../services/moderati
 import { decisionToStatus } from "../../../services/moderation/contentModerationService";
 import { logInteractionEvent } from "../../../services/recommendation/eventTracker";
 import { recordPlatformActivity } from "../../../services/platformActivity";
+import { getUploadPricingConfig, evaluateUploadRequirement, isMonetized } from "../../../lib/uploadPricing";
+import { hasCompletedUploadPayment } from "../uploads/uploadPayments";
 
 const router = Router();
+
+/**
+ * Module 3 helper — resolves the primary platform Media doc for a video/reel
+ * post so its server-measured duration can be checked against the admin's
+ * upload pricing rules. Own-content only; null when unresolvable (which then
+ * skips the gate exactly as today).
+ */
+async function resolvePaymentMedia(mediaKey: unknown, mediaUrl: unknown, ownerId: string): Promise<any | null> {
+  const ids = new Set<string>();
+  if (typeof mediaKey === "string" && Types.ObjectId.isValid(mediaKey.trim())) ids.add(mediaKey.trim());
+  if (typeof mediaUrl === "string") {
+    for (const value of mediaUrl.split(",").map((v) => v.trim()).filter(Boolean)) {
+      const match = value.match(/\/media\/file\/([a-f0-9]{24})(?:[/?#]|$)/i);
+      if (match?.[1]) ids.add(match[1]);
+    }
+  }
+  if (!ids.size) return null;
+  const doc = await Media.findOne({ _id: { $in: [...ids] }, type: "video" });
+  if (!doc) return null;
+  if (doc.ownerId && String(doc.ownerId) !== ownerId) return null;
+  return doc;
+}
 
 const AUTHOR_FIELDS = "name username avatarHue avatarUrl isCreator verified isLive";
 
@@ -217,6 +241,49 @@ router.post("/", authenticateConsumer, async (req: AuthenticatedRequest, res: Re
     const cleanTags: string[] = Array.isArray(tags)
       ? tags.map((t: string) => String(t).replace(/^#/, "").trim().toLowerCase()).filter(Boolean).slice(0, 10)
       : [];
+
+    // ── Module 3: video upload duration pricing gate ─────────────────────────
+    // Applies to video/reel publication ONLY (image, photo, story and text
+    // workflows are untouched). The duration used here was measured from the
+    // actual file bytes during upload (mediaService → Media.duration); the
+    // client-supplied `duration` string is ignored for billing. Payment is
+    // verified from a completed Transaction record — never a client claim.
+    if (kind === "video" || kind === "reel") {
+      const mediaDoc = await resolvePaymentMedia(mediaKey, mediaUrl, req.user!.userId);
+      if (mediaDoc) {
+        const user = await User.findById(req.user!.userId).select("monetization");
+        const uploadConfig = await getUploadPricingConfig();
+        const requirement = evaluateUploadRequirement({
+          durationSeconds: mediaDoc.duration ?? null,
+          monetized: isMonetized(user),
+          config: uploadConfig,
+        });
+        if (requirement.required) {
+          if (requirement.reason === "unmeasurable-duration") {
+            return res.status(422).json({
+              error: "The video duration could not be verified, so it cannot be published yet.",
+              uploadPayment: { required: true, reason: "unmeasurable-duration", mediaId: String(mediaDoc._id) },
+            });
+          }
+          const mediaId = String(mediaDoc._id);
+          const alreadyPaid = await hasCompletedUploadPayment(req.user!.userId, mediaId);
+          if (!alreadyPaid) {
+            return res.status(402).json({
+              error: "This video exceeds the free upload duration. A one-time payment is required before it can be published.",
+              uploadPayment: {
+                required: true,
+                reason: requirement.reason,
+                mediaId,
+                freeSeconds: requirement.freeSeconds,
+                durationSeconds: requirement.durationSeconds,
+                pricingConfigured: requirement.pricingConfigured,
+                quote: requirement.quote,
+              },
+            });
+          }
+        }
+      }
+    }
 
     // Status starts at "processing" — NOT "published". The moderation
     // pipeline is the only thing that flips it to "published".

@@ -74,7 +74,15 @@ export type Permission =
   | "moderation.content.view"
   | "moderation.investigations.view"
   | "moderation.enforcement.view"
-  | "users.intelligence.view";
+  | "users.intelligence.view"
+  // Module 2-6 additions. These are Admin-default capabilities (within the
+  // existing role hierarchy — no new roles are introduced); superadmin always
+  // retains them.
+  | "ads.placements.manage"
+  | "uploads.pricing.manage"
+  | "subscriptions.manage"
+  | "live.eligibility.manage"
+  | "monetization.manage";
 
 const MODERATOR_PERMISSIONS: Set<Permission> = new Set([
   "moderation.queue.view",
@@ -125,6 +133,12 @@ const ADMIN_PERMISSIONS: Set<Permission> = new Set([
   "approvals.view",
   "moderation.investigations.view",
   "moderation.enforcement.view",
+  // Module 2-6: admin-managed platform configuration (see permission notes above).
+  "ads.placements.manage",
+  "uploads.pricing.manage",
+  "subscriptions.manage",
+  "live.eligibility.manage",
+  "monetization.manage",
 ]);
 
 // These capabilities are within an Admin's assignment ceiling, but are not

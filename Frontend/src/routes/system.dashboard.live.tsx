@@ -1,13 +1,23 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { Gift, Plus, Radio, ShieldAlert, StopCircle, Users, X } from "lucide-react";
+import { BadgeCheck, Gift, Loader2, Plus, Radio, ShieldAlert, ShieldCheck, StopCircle, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { GoLiveDialog } from "@/routes/live";
 import { formatCount } from "@/lib/format";
 import { useAuth } from "@/lib/auth-context";
 import { getStaffSocket } from "@/lib/socket-client";
+import {
+  useStaffNormalLiveEligibility,
+  useUpdateStaffNormalLiveEligibility,
+  useStaffModeratorRequirements,
+  useUpdateStaffModeratorRequirements,
+  useStaffModeratorCandidates,
+  useStaffModeratorPermissions,
+  useActivateModeratorLive,
+  useDeactivateModeratorLive,
+} from "@/hooks/use-staff-modules";
 import {
   AdminPageHeader,
   AdminCard,
@@ -318,6 +328,277 @@ function LiveOversightPage() {
       )}
 
       <KeywordManager />
+      <LivePermissionsPanel />
     </div>
+  );
+}
+
+/**
+ * Module 5 — Normal Live eligibility configuration, Moderator Live
+ * requirements, candidate review and permission activation/deactivation.
+ * Every activation/deactivation is audited server-side.
+ */
+function LivePermissionsPanel() {
+  const normal = useStaffNormalLiveEligibility();
+  const updateNormal = useUpdateStaffNormalLiveEligibility();
+  const requirements = useStaffModeratorRequirements();
+  const updateRequirements = useUpdateStaffModeratorRequirements();
+  const candidates = useStaffModeratorCandidates();
+  const permissions = useStaffModeratorPermissions();
+  const activate = useActivateModeratorLive();
+  const deactivate = useDeactivateModeratorLive();
+
+  const [normalCfg, setNormalCfg] = useState<import("@/hooks/use-staff-modules").NormalLiveEligibilityConfig | null>(null);
+  const [modCfg, setModCfg] = useState<import("@/hooks/use-staff-modules").ModeratorRequirementsConfig | null>(null);
+
+  useEffect(() => {
+    if (normal.data?.config) setNormalCfg(normal.data.config);
+    if (requirements.data?.config) setModCfg(requirements.data.config);
+  }, [normal.data?.config, requirements.data?.config]);
+
+  const num = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
+
+  return (
+    <>
+      <div className="grid gap-5 lg:grid-cols-2">
+        {/* Normal Live eligibility */}
+        <AdminCard className="space-y-3 p-5">
+          <AdminCardHeader
+            title={
+              <span className="flex items-center gap-2">
+                <Radio className="size-4 text-primary" /> Normal Live eligibility
+              </span>
+            }
+            subtitle="Who can start a Normal Live stream. Zeros keep today's open behavior."
+          />
+          {normalCfg ? (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                {(
+                  [
+                    ["minAccountAgeDays", "Min account age (days)"],
+                    ["minPosts", "Min posts"],
+                    ["minFollowers", "Min esteems"],
+                    ["minAchievements", "Min achievements"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label key={key} className="block">
+                    <span className="mb-1 block text-[10px] font-bold uppercase text-muted-foreground">{label}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      value={normalCfg[key]}
+                      onChange={(e) => setNormalCfg({ ...normalCfg, [key]: num(e.target.value) })}
+                      className="h-9 w-full rounded-xl border border-border bg-elevated px-2 text-xs font-bold"
+                    />
+                  </label>
+                ))}
+              </div>
+              {(
+                [
+                  ["requireEmailVerified", "Require verified email"],
+                  ["requireCreator", "Creators only"],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/30 p-3 text-xs font-bold">
+                  {label}
+                  <input
+                    type="checkbox"
+                    checked={normalCfg[key]}
+                    onChange={(e) => setNormalCfg({ ...normalCfg, [key]: e.target.checked })}
+                    className="size-4 accent-[var(--color-primary)]"
+                  />
+                </label>
+              ))}
+              <div className="flex items-center justify-between rounded-xl border border-danger/40 bg-danger/10 p-3">
+                <span className="text-xs font-bold text-danger-foreground">Disable Normal Live entirely</span>
+                <input
+                  type="checkbox"
+                  checked={normalCfg.enabled === false}
+                  onChange={(e) => setNormalCfg({ ...normalCfg, enabled: !e.target.checked })}
+                  className="size-4 accent-[var(--color-danger)]"
+                />
+              </div>
+              <Button
+                variant="brand"
+                size="sm"
+                disabled={updateNormal.isPending}
+                onClick={() =>
+                  updateNormal.mutate(normalCfg, {
+                    onSuccess: () => toast.success("Normal Live eligibility saved."),
+                    onError: (err: Error) => toast.error(err.message || "Failed to save"),
+                  })
+                }
+              >
+                {updateNormal.isPending ? <Loader2 className="mr-1.5 size-3.5 animate-spin" /> : null} Save eligibility
+              </Button>
+            </>
+          ) : (
+            <div className="h-32 animate-pulse rounded-xl bg-muted/50" />
+          )}
+        </AdminCard>
+
+        {/* Moderator Live requirements */}
+        <AdminCard className="space-y-3 p-5">
+          <AdminCardHeader
+            title={
+              <span className="flex items-center gap-2">
+                <ShieldCheck className="size-4 text-aqua-foreground" /> Moderator Live requirements
+              </span>
+            }
+            subtitle="Advisory metrics that mark a creator as a candidate — activation stays a manual decision."
+          />
+          {modCfg ? (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                {(
+                  [
+                    ["minAccountAgeDays", "Min account age (days)"],
+                    ["minPosts", "Min posts"],
+                    ["minTotalViews", "Min total views"],
+                    ["minFollowers", "Min esteems"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label key={key} className="block">
+                    <span className="mb-1 block text-[10px] font-bold uppercase text-muted-foreground">{label}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      value={modCfg[key]}
+                      onChange={(e) => setModCfg({ ...modCfg, [key]: num(e.target.value) })}
+                      className="h-9 w-full rounded-xl border border-border bg-elevated px-2 text-xs font-bold"
+                    />
+                  </label>
+                ))}
+              </div>
+              <label className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/30 p-3 text-xs font-bold">
+                Suggest verified creators only
+                <input
+                  type="checkbox"
+                  checked={modCfg.requireVerified}
+                  onChange={(e) => setModCfg({ ...modCfg, requireVerified: e.target.checked })}
+                  className="size-4 accent-[var(--color-primary)]"
+                />
+              </label>
+              <Button
+                variant="brand"
+                size="sm"
+                disabled={updateRequirements.isPending}
+                onClick={() =>
+                  updateRequirements.mutate(modCfg, {
+                    onSuccess: () => toast.success("Moderator Live requirements saved."),
+                    onError: (err: Error) => toast.error(err.message || "Failed to save"),
+                  })
+                }
+              >
+                {updateRequirements.isPending ? <Loader2 className="mr-1.5 size-3.5 animate-spin" /> : null} Save requirements
+              </Button>
+            </>
+          ) : (
+            <div className="h-32 animate-pulse rounded-xl bg-muted/50" />
+          )}
+        </AdminCard>
+      </div>
+
+      {/* Candidates + active permissions */}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <AdminCard className="space-y-3 p-5">
+          <AdminCardHeader title="Moderator Live candidates" subtitle="Creators evaluated against the configured requirements, using real platform data." />
+          {candidates.isLoading ? (
+            <div className="h-40 animate-pulse rounded-xl bg-muted/50" />
+          ) : (candidates.data?.candidates ?? []).length === 0 ? (
+            <AdminEmptyState icon={Users} title="No candidates yet" description="Creator accounts appear here once they exist." />
+          ) : (
+            <div className="max-h-96 space-y-2.5 overflow-y-auto pr-1">
+              {(candidates.data?.candidates ?? []).map((candidate) => (
+                <div key={candidate.id} className="flex items-center gap-3 rounded-xl border border-border/60 bg-muted/20 p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 text-xs font-bold">
+                      {candidate.name} · @{candidate.username}
+                      {candidate.permission?.active && <AdminBadge tone="success">ACTIVE</AdminBadge>}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {formatCount(candidate.metrics.followersCount)} esteems · {formatCount(candidate.metrics.totalViews)} views ·{" "}
+                      {candidate.metrics.postsCount} posts · {candidate.metrics.achievements} achievements
+                    </p>
+                    {!candidate.requirements.met && (
+                      <p className="text-[10px] text-warning">Below suggestions: {candidate.requirements.unmet.join(", ")}</p>
+                    )}
+                  </div>
+                  {candidate.permission?.active ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-danger/40 text-danger"
+                      disabled={deactivate.isPending}
+                      onClick={() => {
+                        const reason = window.prompt(`Reason for deactivating Moderator Live for @${candidate.username}?`) || "";
+                        if (!reason.trim()) return;
+                        deactivate.mutate(
+                          { userId: candidate.id, reason: reason.trim() },
+                          { onSuccess: (res) => toast.success(res.message || "Moderator Live deactivated.") },
+                        );
+                      }}
+                    >
+                      Revoke
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="brand"
+                      disabled={activate.isPending}
+                      onClick={() => {
+                        if (window.confirm(`Activate Moderator Live for @${candidate.username}? This is recorded in the audit log.`)) {
+                          activate.mutate(
+                            { userId: candidate.id },
+                            { onSuccess: (res) => toast.success(res.message || "Moderator Live activated.") },
+                          );
+                        }
+                      }}
+                    >
+                      Activate
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </AdminCard>
+
+        <AdminCard className="space-y-3 p-5">
+          <AdminCardHeader title="Active Moderator Live permissions" subtitle="Who currently holds the permission, with the recent permission history below." />
+          {permissions.isLoading ? (
+            <div className="h-40 animate-pulse rounded-xl bg-muted/50" />
+          ) : (permissions.data?.active ?? []).length === 0 ? (
+            <AdminEmptyState icon={BadgeCheck} title="No active permissions" description="Activate candidates to grant Moderator Live." />
+          ) : (
+            <div className="space-y-2">
+              {(permissions.data?.active ?? []).map((record) => (
+                <div key={record._id} className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 p-3 text-xs">
+                  <span className="font-bold">@{record.user?.username ?? "unknown"}</span>
+                  <span className="text-muted-foreground">
+                    since {record.activatedAt ? new Date(record.activatedAt).toISOString().slice(0, 10) : "—"}
+                    {record.activatedBy?.username ? ` · by ${record.activatedBy.username}` : ""}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          {(permissions.data?.history ?? []).length > 0 && (
+            <div className="border-t border-border/60 pt-3">
+              <p className="mb-1.5 text-[10px] font-extrabold uppercase text-muted-foreground">Permission history (audit)</p>
+              <ul className="max-h-40 space-y-1 overflow-y-auto text-[11px] text-muted-foreground">
+                {(permissions.data?.history ?? []).slice(0, 20).map((entry, i) => (
+                  <li key={i}>
+                    {new Date(entry.createdAt).toISOString().slice(0, 16).replace("T", " ")} — {entry.action.replace("live.moderator_permission.", "")}{" "}
+                    {entry.actorUsername ? `by ${entry.actorUsername}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </AdminCard>
+      </div>
+    </>
   );
 }

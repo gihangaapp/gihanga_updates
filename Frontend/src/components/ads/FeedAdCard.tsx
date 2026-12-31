@@ -129,7 +129,7 @@ export function FeedAdCard({ ad, variant = "feed", isActive = true }: FeedAdCard
   }
 
   function handleFeedback(action: "hide" | "report") {
-    feedback.mutate({ id: ad._id, action, reason: action === "report" ? "Reported from Feed" : undefined }, {
+    feedback.mutate({ id: ad._id, action, ...(action === "report" ? { reason: "Reported from Feed" } : {}) }, {
       onSuccess: () => {
         if (action === "hide") setHidden(true);
         toast.success(action === "hide" ? "This advertisement will be hidden from your future ad delivery." : "Advertisement reported to the moderation team.");

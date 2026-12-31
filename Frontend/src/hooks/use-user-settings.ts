@@ -134,6 +134,17 @@ export interface UserSettingsUser {
   followingCount?: number;
   postsCount?: number;
   mtnMomoNumber?: string;
+  /** Module 1 — own structured location (never public). The update shape
+   *  allows undefined optional fields (omitted = unchanged on the backend). */
+  location?: {
+    country: string;
+    province?: string | null;
+    district?: string | null;
+    sector?: string | null;
+    city?: string | null;
+  } | null;
+  /** Module 6 — monetization status ("none" | "active" | "disabled"). */
+  monetizationStatus?: string;
   createdAt?: string;
 }
 

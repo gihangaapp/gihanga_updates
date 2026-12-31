@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Offline — Gihanga Updates</title>
+  <meta name="theme-color" content="#1e5177" />
+  <link rel="icon" href="/favicon.ico" />
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+      background: linear-gradient(135deg, #061323 0%, #0d2238 55%, #123c4f 100%);
+      color: #f5fafc;
+      padding: 24px;
+    }
+    .card {
+      max-width: 420px;
+      text-align: center;
+      background: rgba(245, 250, 252, 0.06);
+      border: 1px solid rgba(111, 194, 186, 0.35);
+      border-radius: 24px;
+      padding: 40px 32px;
+      box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.55);
+    }
+    .badge {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 20px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #1e5177, #3db8c1 55%, #6fc2ba);
+      display: grid;
+      place-items: center;
+      font-size: 34px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.02em;
+    }
+    h1 { font-size: 22px; margin: 0 0 10px; letter-spacing: -0.01em; }
+    p { font-size: 14px; line-height: 1.6; color: rgba(245, 250, 252, 0.75); margin: 0 0 24px; }
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 28px;
+      font-weight: 700;
+      font-size: 14px;
+      font-family: inherit;
+      color: #061323;
+      background: linear-gradient(135deg, #3db8c1, #6fc2ba);
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.05); }
+    .hint { font-size: 11px; margin-top: 18px; color: rgba(245, 250, 252, 0.5); }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="badge" aria-hidden="true">G</div>
+    <h1>You're offline</h1>
+    <p>
+      Gihanga Updates needs an internet connection for feeds, messages, live
+      streams and payments. Pages you already visited may still load below.
+    </p>
+    <button onclick="location.reload()">Try again</button>
+    <p class="hint">Live streaming, messaging and payments always require connectivity — they will never show fake success while offline.</p>
+  </main>
+</body>
+</html>

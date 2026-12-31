@@ -44,6 +44,7 @@ import {
   AUTO_REJECT_CATEGORIES,
 } from "../../lib/moderation/policy";
 import { textCapableProviders, imageCapableProviders } from "../../lib/moderation/providers";
+import { logVisionCredentialDiagnosticIfPresent } from "../../lib/moderation/providers/googleVisionProvider";
 import {
   ModerationProvider,
   errorOutcome,
@@ -280,8 +281,15 @@ export async function moderateImageByBuffer(
     };
   }
 
+  const providers = imageCapableProviders();
+  if (providers.length === 0) {
+    // Vision LOOKED configured (env vars set) but its credential file is
+    // unusable? Emit the actionable server-side diagnostic (throttled,
+    // secret-free) so operators see WHY visual checks are inactive.
+    logVisionCredentialDiagnosticIfPresent();
+  }
   const outcomes: ProviderOutcome[] = [];
-  for (const provider of imageCapableProviders()) {
+  for (const provider of providers) {
     if (provider.capabilities.includes("image")) {
       outcomes.push(
         await callProvider(provider, () => provider.moderateImage({ buffer, mimeType, surface })),
@@ -307,6 +315,11 @@ export async function moderateImageByUrl(
 
   const providers = imageCapableProviders();
   if (providers.length === 0) {
+    // Vision LOOKED configured (env vars set) but its credential file is
+    // unusable? Emit the actionable server-side diagnostic (throttled,
+    // secret-free) so operators see WHY visual checks are inactive instead of
+    // silently degrading. Content still fails closed via combineWithConfig.
+    logVisionCredentialDiagnosticIfPresent();
     return combineWithConfig([]);
   }
 

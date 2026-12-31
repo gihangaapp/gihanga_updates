@@ -3,6 +3,37 @@ import { Schema, model, Document, Types } from "mongoose";
 export type UserRole = "user" | "moderator" | "admin" | "superadmin";
 export type AccountStatus = "active" | "limited" | "suspended" | "banned" | "review";
 
+/**
+ * Structured user location (Module 1). Collected at registration and editable
+ * in profile settings. Coarse administrative geography only — no GPS
+ * coordinates, no device location permission, ever. Used by advertising
+ * targeting/reporting and monetization eligibility; never exposed publicly on
+ * profiles (own-profile and staff views only).
+ */
+export interface IUserLocation {
+  /** ISO 3166-1 alpha-2 code, e.g. "RW" (uppercase). */
+  country: string;
+  /** Province / state / region label (free text; dependent selector for Rwanda). */
+  province?: string;
+  /** District label (dependent selector for Rwanda). */
+  district?: string;
+  /** Sector label (optional). */
+  sector?: string;
+  /** City / town, where applicable. */
+  city?: string;
+}
+
+export type MonetizationStatus = "none" | "active" | "disabled";
+
+export interface IUserMonetization {
+  status: MonetizationStatus;
+  enabledAt?: Date;
+  enabledBy?: Types.ObjectId;
+  disabledAt?: Date;
+  disabledBy?: Types.ObjectId;
+  note?: string;
+}
+
 export interface IUser extends Document {
   name: string;
   username: string;
@@ -29,6 +60,8 @@ export interface IUser extends Document {
   isLive: boolean;
   onboarded: boolean;
   interests: string[];
+  location?: IUserLocation;
+  monetization?: IUserMonetization;
   mtnMomoNumber?: string;
   referredBy?: Types.ObjectId;
   referralCode?: string;
@@ -88,6 +121,29 @@ const UserSchema = new Schema<IUser>(
     onboarded: { type: Boolean, default: false },
     interests: [{ type: String }],
 
+    location: {
+      type: {
+        country: { type: String, uppercase: true, trim: true, maxlength: 2 },
+        province: { type: String, trim: true, maxlength: 64 },
+        district: { type: String, trim: true, maxlength: 64 },
+        sector: { type: String, trim: true, maxlength: 64 },
+        city: { type: String, trim: true, maxlength: 64 },
+      },
+      default: undefined,
+    },
+
+    monetization: {
+      type: {
+        status: { type: String, enum: ["none", "active", "disabled"], default: "none" },
+        enabledAt: { type: Date },
+        enabledBy: { type: Schema.Types.ObjectId, ref: "User" },
+        disabledAt: { type: Date },
+        disabledBy: { type: Schema.Types.ObjectId, ref: "User" },
+        note: { type: String, maxlength: 500 },
+      },
+      default: undefined,
+    },
+
     mtnMomoNumber: { type: String },
     referredBy: { type: Schema.Types.ObjectId, ref: "User" },
     referralCode: { type: String, unique: true, sparse: true },
@@ -101,5 +157,9 @@ const UserSchema = new Schema<IUser>(
 
 UserSchema.index({ role: 1, status: 1 });
 UserSchema.index({ createdAt: -1 });
+// Module 6: monetization eligibility reviews filter by status; Module 2
+// location-based reporting groups by country.
+UserSchema.index({ "monetization.status": 1 });
+UserSchema.index({ "location.country": 1 });
 
 export const User = model<IUser>("User", UserSchema);

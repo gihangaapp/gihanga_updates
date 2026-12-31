@@ -22,6 +22,7 @@ export function useCreateStory() {
       caption?: string | undefined;
       duration?: number | undefined;
       audience?: string;
+      frameId?: string | undefined;
     }) => api.post("/stories", input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["stories"] }),
   });
@@ -112,5 +113,97 @@ export function useDeleteStory() {
       }
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["stories"] }),
+  });
+}
+
+// ── Module 4: story frames & subscriptions ───────────────────────────────────
+
+export type StoryFrameTier = "free" | "premium" | "premium_plus";
+
+export interface StoryFrameOption {
+  frameId: string;
+  name: string;
+  tier: StoryFrameTier;
+  color: string;
+  colorTo: string | null;
+  style: "ring" | "gradient" | "glow" | "double" | "dashed";
+  description: string | null;
+  locked: boolean;
+}
+
+export interface ActiveStorySubscription {
+  tier: StoryFrameTier;
+  status: string;
+  startedAt: string | null;
+  expiresAt: string | null;
+  source: string;
+}
+
+export interface StorySubscriptionPricing {
+  premium: { priceRwf: number | null; days: number | null };
+  premium_plus: { priceRwf: number | null; days: number | null };
+  configured: boolean;
+}
+
+export interface StoryFramesResponse {
+  frames: StoryFrameOption[];
+  subscription: ActiveStorySubscription;
+  pricing: StorySubscriptionPricing;
+}
+
+/** The frame catalogue with locked flags + the user's active subscription. */
+export function useStoryFrames() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["story-frames"],
+    queryFn: ({ signal }) => api.get<StoryFramesResponse>("/stories/frames", false, signal),
+    enabled: Boolean(user),
+    staleTime: 30_000,
+  });
+}
+
+export function useStorySubscription() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["story-subscription", "me"],
+    queryFn: ({ signal }) =>
+      api.get<{ subscription: ActiveStorySubscription | null; pricing: StorySubscriptionPricing }>(
+        "/stories/subscriptions/me",
+        false,
+        signal,
+      ),
+    enabled: Boolean(user),
+  });
+}
+
+export function useStorySubscriptionQuote() {
+  return useMutation({
+    mutationFn: (tier: "premium" | "premium_plus") =>
+      api.post<{ tier: string; priceRwf: number; days: number; breakdown: { line: string; value: string }[] }>(
+        "/stories/subscriptions/quote",
+        { tier },
+      ),
+  });
+}
+
+export interface InitiateSubscriptionInput {
+  tier: "premium" | "premium_plus";
+  method: "momo" | "points";
+  phoneNumber?: string | undefined;
+  idempotencyKey: string;
+}
+
+export function useInitiateStorySubscription() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: InitiateSubscriptionInput) =>
+      api.post<{ transaction?: { _id: string; status: string }; paid?: boolean; message?: string }>(
+        "/stories/subscriptions/initiate",
+        input,
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["story-frames"] });
+      queryClient.invalidateQueries({ queryKey: ["story-subscription"] });
+    },
   });
 }

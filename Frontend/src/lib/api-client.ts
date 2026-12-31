@@ -513,6 +513,15 @@ export interface StoryItem {
   mediaType: "image" | "video";
   caption?: string;
   duration: number;
+  /** Module 4 — decorative frame (denormalized at publish time). */
+  frameId?: string;
+  frameSnapshot?: {
+    name?: string;
+    tier?: "free" | "premium" | "premium_plus";
+    color?: string;
+    colorTo?: string;
+    style?: string;
+  };
   expiresAt: string;
   viewCount: number;
   viewedByMe: boolean;

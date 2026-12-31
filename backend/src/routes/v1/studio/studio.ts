@@ -4,8 +4,53 @@ import { Follow } from "../../../models/Follow";
 import { Transaction } from "../../../models/Transaction";
 import { User } from "../../../models/User";
 import { authenticateConsumer, AuthenticatedRequest } from "../../../middleware/rbac";
+// Module 6 — creator monetization status + real performance factors
+import {
+  getMonetizationConfig,
+  computeCreatorMetrics,
+  evaluateMonetizationEligibility,
+} from "../../../lib/monetization";
 
 const router = Router();
+
+// GET /api/v1/studio/monetization — the creator's REAL monetization picture:
+// status (admin-controlled), performance factors computed from backend
+// records, and which eligibility criteria are still unmet. No earnings are
+// invented: the platform has no payout formula, so none is displayed.
+router.get("/monetization", authenticateConsumer, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const user = await User.findById(req.user!.userId).select("isCreator verified emailVerified status createdAt followersCount location monetization");
+    if (!user) return res.status(401).json({ error: "Authentication required" });
+
+    const metrics = await computeCreatorMetrics(user);
+    const config = await getMonetizationConfig();
+    const evaluation = evaluateMonetizationEligibility(user, metrics, config);
+
+    return res.json({
+      monetization: {
+        status: user.monetization?.status ?? "none",
+        enabledAt: user.monetization?.enabledAt ?? null,
+        note: user.monetization?.note ?? null,
+      },
+      metrics: {
+        totalPosts: metrics.postsCount,
+        totalViews: metrics.totalViews,
+        totalLikes: metrics.totalLikes,
+        totalComments: metrics.totalComments,
+        followers: metrics.followersCount,
+        achievements: metrics.achievementsCount,
+        accountAgeDays: metrics.accountAgeDays,
+        location: metrics.country
+          ? { country: metrics.country, province: metrics.province ?? null, district: metrics.district ?? null }
+          : null,
+      },
+      eligibility: evaluation,
+      requirements: evaluation.configSummary,
+    });
+  } catch {
+    return res.status(500).json({ error: "Failed to load monetization status" });
+  }
+});
 
 function dayKey(d: Date) {
   return d.toISOString().slice(0, 10);

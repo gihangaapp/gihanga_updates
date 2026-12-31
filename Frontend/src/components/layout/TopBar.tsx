@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bell, Moon, Radio, Search, Sun } from "lucide-react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { InstallButton } from "@/components/pwa/InstallPrompt";
 import { Logo } from "@/components/common/Logo";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/hooks/use-theme";
@@ -82,6 +83,8 @@ export function TopBar() {
         </div>
 
         <div className="ml-auto flex items-center gap-1.5">
+          {/* Module 7C — PWA install option (hidden when installed/unsupported) */}
+          <InstallButton className="max-lg:hidden" />
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Live" asChild>
             <Link to="/live">
               <Radio />

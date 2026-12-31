@@ -25,6 +25,7 @@ import {
   AdType,
   AdPlacement,
   Advertisement,
+  useAdPlacements,
 } from "@/hooks/use-ads";
 import { useAuth } from "@/lib/auth-context";
 import { uploadFile, mediaUrl as resolveMediaUrl } from "@/lib/api-client";
@@ -46,6 +47,8 @@ export function AdWizard({ open, onOpenChange, onCreated }: AdWizardProps) {
   // Form State
   const [adType, setAdType] = useState<AdType>("image");
   const [placement, setPlacement] = useState<AdPlacement>("feed");
+  // Module 2 — placements + rates come from the admin configuration.
+  const placementConfig = useAdPlacements();
   const [title, setTitle] = useState("");
   const [caption, setCaption] = useState("");
   const [ctaText, setCtaText] = useState("Learn More");
@@ -71,9 +74,11 @@ export function AdWizard({ open, onOpenChange, onCreated }: AdWizardProps) {
   }, [user]);
 
   // Live Price Calculation
+  // Module 2 — the live price uses the selected placement's admin-set rates.
   const { data: priceData, isLoading: priceLoading } = useCalculateAdPrice(
     advertisingMinutes,
     campaignDurationDays,
+    placement,
   );
 
   function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -322,18 +327,29 @@ export function AdWizard({ open, onOpenChange, onCreated }: AdWizardProps) {
               </h3>
 
               <div className="grid gap-4 sm:grid-cols-3">
-                <button type="button" onClick={() => { setPlacement("feed"); setAdType(uploadedMediaType); }} className={cn("flex flex-col gap-3 rounded-2xl border p-5 text-left transition-all", placement === "feed" ? "border-primary bg-primary-soft/30 shadow-md ring-2 ring-primary/20" : "border-border bg-card hover:bg-muted/40")}>
-                  <div className="flex items-center justify-between"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><Layers className="size-5" /></span>{placement === "feed" && <CheckCircle className="size-5 text-primary" />}</div>
-                  <div><h4 className="font-bold text-sm text-foreground">In-Feed Advertisement</h4><p className="mt-1 text-xs text-muted-foreground">Appears between organic posts in eligible users' home feeds, clearly marked Sponsored.</p></div>
-                </button>
-                <button type="button" onClick={() => { setPlacement("reels"); setAdType(uploadedMediaType); }} className={cn("flex flex-col gap-3 rounded-2xl border p-5 text-left transition-all", placement === "reels" ? "border-primary bg-primary-soft/30 shadow-md ring-2 ring-primary/20" : "border-border bg-card hover:bg-muted/40")}>
-                  <div className="flex items-center justify-between"><span className="grid size-10 place-items-center rounded-xl bg-violet-500/10 text-violet-500"><Play className="size-5" /></span>{placement === "reels" && <CheckCircle className="size-5 text-primary" />}</div>
-                  <div><h4 className="font-bold text-sm text-foreground">Deeds Advertisement</h4><p className="mt-1 text-xs text-muted-foreground">Appears as a vertical sponsored slide between organic Deeds, with video or image creative and a CTA.</p></div>
-                </button>
-                <button type="button" onClick={() => { setPlacement("story"); setAdType(uploadedMediaType === "video" ? "story_video" : "story_image"); }} className={cn("flex flex-col gap-3 rounded-2xl border p-5 text-left transition-all", placement === "story" ? "border-primary bg-primary-soft/30 shadow-md ring-2 ring-primary/20" : "border-border bg-card hover:bg-muted/40")}>
-                  <div className="flex items-center justify-between"><span className="grid size-10 place-items-center rounded-xl bg-amber-500/10 text-amber-500"><ImageIcon className="size-5" /></span>{placement === "story" && <CheckCircle className="size-5 text-primary" />}</div>
-                  <div><h4 className="font-bold text-sm text-foreground">Decision Advertisement</h4><p className="mt-1 text-xs text-muted-foreground">Delivered full-screen between organic Decisions with an interactive call to action.</p></div>
-                </button>
+                {[
+                  { key: "feed" as const, icon: <Layers className="size-5" />, iconBg: "bg-primary/10 text-primary", fallbackLabel: "In-Feed Advertisement", fallbackDesc: "Appears between organic posts in eligible users' home feeds, clearly marked Sponsored." },
+                  { key: "reels" as const, icon: <Play className="size-5" />, iconBg: "bg-violet-500/10 text-violet-500", fallbackLabel: "Deeds Advertisement", fallbackDesc: "Appears as a vertical sponsored slide between organic Deeds, with video or image creative and a CTA." },
+                  { key: "story" as const, icon: <ImageIcon className="size-5" />, iconBg: "bg-amber-500/10 text-amber-500", fallbackLabel: "Decision Advertisement", fallbackDesc: "Delivered full-screen between organic Decisions with an interactive call to action." },
+                ].map((entry) => {
+                  const config = placementConfig.data?.placements.find((p) => p.key === entry.key);
+                  const disabled = Boolean(config === undefined || !config);
+                  const label = config?.label || entry.fallbackLabel;
+                  const description = config?.description || entry.fallbackDesc;
+                  return (
+                    <button
+                      key={entry.key}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => { setPlacement(entry.key); setAdType(entry.key === "story" ? (uploadedMediaType === "video" ? "story_video" : "story_image") : uploadedMediaType); }}
+                      className={cn("flex flex-col gap-3 rounded-2xl border p-5 text-left transition-all", placement === entry.key ? "border-primary bg-primary-soft/30 shadow-md ring-2 ring-primary/20" : "border-border bg-card hover:bg-muted/40", disabled && "cursor-not-allowed opacity-45")}
+                      title={disabled ? "This placement is currently unavailable" : undefined}
+                    >
+                      <div className="flex items-center justify-between"><span className={cn("grid size-10 place-items-center rounded-xl", entry.iconBg)}>{entry.icon}</span>{placement === entry.key && <CheckCircle className="size-5 text-primary" />}</div>
+                      <div><h4 className="font-bold text-sm text-foreground">{label}</h4><p className="mt-1 text-xs text-muted-foreground">{description}</p>{config && <p className="mt-1.5 text-[10px] font-bold text-primary">{config.rwfPerMinute.toLocaleString()} RWF / min</p>}</div>
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Preview */}

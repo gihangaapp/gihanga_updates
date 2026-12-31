@@ -123,7 +123,7 @@ function StaffCampaignsPage() {
     if (!window.confirm("Confirm that the advertiser's offline payment has been received? This will activate the campaign and start its delivery period.")) return;
     const reference = window.prompt("Optional payment receipt / transaction reference (leave blank if not available):");
     if (reference === null) return;
-    confirmManualPayment.mutate({ id, reference: reference.trim() || undefined }, {
+    confirmManualPayment.mutate({ id, ...(reference.trim() ? { reference: reference.trim() } : {}) }, {
       onSuccess: (res) => toast.success(res.message || "Payment verified and campaign activated"),
       onError: (err: any) => toast.error(err.message || "Failed to verify manual payment"),
     });

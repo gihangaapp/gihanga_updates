@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Star,
 } from "lucide-react";
+import { Frame } from "lucide-react";
 import { toast } from "sonner";
 import { GAvatar } from "@/components/common/GAvatar";
 import { StoryCanvas } from "./StoryCanvas";
@@ -24,6 +25,7 @@ import { useSessionUser } from "@/components/auth/AccountMenu";
 import { uploadFile } from "@/lib/api-client";
 import { paintBackground } from "@/lib/gradient";
 import { useCreateStory } from "@/hooks/use-stories";
+import { StoryFramePicker } from "./StoryFramePicker";
 
 interface StoryCreatorProps {
   onClose: () => void;
@@ -31,7 +33,7 @@ interface StoryCreatorProps {
 
 type CreatorView = "camera" | "editor" | "preview";
 type StoryModalView =
-  "none" | "text" | "stickers" | "draw" | "background" | "close_friends";
+  "none" | "text" | "stickers" | "draw" | "background" | "frames" | "close_friends";
 
 export function StoryCreator({ onClose }: StoryCreatorProps) {
   const { user } = useSessionUser();
@@ -40,6 +42,8 @@ export function StoryCreator({ onClose }: StoryCreatorProps) {
   // View state: ALWAYS start in Camera Mode by default when user clicks Add Story!
   const [view, setView] = useState<CreatorView>("camera");
   const [activeModal, setActiveModal] = useState<StoryModalView>("none");
+  // Module 4 — selected decorative frame (entitlement verified server-side).
+  const [selectedFrameId, setSelectedFrameId] = useState<string | null>(null);
 
   // Story Content State
   const [slides, setSlides] = useState<StorySlideData[]>([
@@ -197,6 +201,7 @@ export function StoryCreator({ onClose }: StoryCreatorProps) {
         mediaType,
         caption: currentSlide.textElements[0]?.text || undefined,
         audience: selectedAudience,
+        frameId: selectedFrameId || undefined,
       });
 
       setUploadStage("completed");
@@ -378,6 +383,17 @@ export function StoryCreator({ onClose }: StoryCreatorProps) {
           >
             <Palette className="size-5" />
           </button>
+
+          {/* Module 4 — Story frames (free / premium / premium plus) */}
+          <button
+            type="button"
+            onClick={() => setActiveModal("frames")}
+            className="press relative grid size-10 place-items-center rounded-full bg-black/40 text-white hover:bg-black/60 backdrop-blur-md"
+            title="Story Frames"
+          >
+            <Frame className="size-5" />
+            {selectedFrameId && <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-primary" />}
+          </button>
         </div>
       </div>
 
@@ -509,6 +525,19 @@ export function StoryCreator({ onClose }: StoryCreatorProps) {
           }}
           onCancel={() => setActiveModal("none")}
         />
+      )}
+
+      {activeModal === "frames" && (
+        <div className="fixed bottom-24 inset-x-4 z-50 max-w-md mx-auto">
+          <StoryFramePicker
+            selectedFrameId={selectedFrameId}
+            onSelect={(frameId) => {
+              setSelectedFrameId(frameId);
+              if (frameId) setActiveModal("none");
+            }}
+            onClose={() => setActiveModal("none")}
+          />
+        </div>
       )}
 
       {activeModal === "background" && (

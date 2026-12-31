@@ -35,6 +35,16 @@ function finalUpdate(providerStatus: Exclude<ProviderStatus, "PENDING">, reason?
 }
 
 /**
+ * Kinds that are collected FROM the user for a platform service (Module 3
+ * upload publication payments, Module 4 story frame subscriptions). The
+ * money goes to the platform: there is no user wallet credit on success and
+ * no wallet effect on failure — the Transaction row itself is the payment
+ * record that downstream entitlement checks (upload publication, frame
+ * access) verify.
+ */
+const PLATFORM_COLLECTION_KINDS = new Set(["upload_payment", "story_subscription"]);
+
+/**
  * Apply the wallet side of a terminal MTN result inside the same MongoDB
  * transaction that changes the Transaction document. No non-atomic fallback
  * is permitted: a failed transaction must leave both documents unchanged.
@@ -46,6 +56,12 @@ async function applyWalletEffect(
   const amount = Math.abs(Number(tx.amount));
   if (!Number.isSafeInteger(amount) || amount <= 0) {
     throw new Error("Payment transaction has an invalid wallet amount");
+  }
+
+  if (PLATFORM_COLLECTION_KINDS.has(tx.kind)) {
+    // Platform collection: no wallet movement. Validate positivity only.
+    if (Number(tx.amount) <= 0) throw new Error("Platform collection amount must be positive");
+    return;
   }
 
   let result;

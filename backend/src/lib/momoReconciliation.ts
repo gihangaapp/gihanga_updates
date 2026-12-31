@@ -33,7 +33,12 @@ export async function reconcilePendingMomoTransactions(): Promise<{ checked: num
 
   try {
     const supportedKinds: string[] = [];
-    if (isMomoConfigured("collection")) supportedKinds.push("deposit");
+    if (isMomoConfigured("collection")) {
+      supportedKinds.push("deposit");
+      // Module 3/4 platform collections use the same requestToPay flow as
+      // deposits, so the reconciler must cover them too.
+      supportedKinds.push("upload_payment", "story_subscription");
+    }
     if (isMomoConfigured("disbursement")) supportedKinds.push("payout");
     if (supportedKinds.length === 0) return { checked, settled, review };
 

@@ -5,6 +5,7 @@ import { Types } from "mongoose";
 import { Media, IMedia, MediaContext, MediaType, MediaOrientation, IMediaVariant } from "../../models/Media";
 import { isCloudinaryConfigured, uploadBufferToCloudinary, uploadFileToCloudinary, videoThumbnailFromCloudinary } from "../../lib/cloudinary";
 import { publicUrlFor, UploadKind, sniffMimeCategory, moderationActive } from "../../middleware/upload";
+import { extractVideoDurationFromBuffer, probeDurationWithFfprobe, durationSecondsCeil } from "../../lib/videoDuration";
 
 export interface ProcessMediaInput {
   ownerId?: string;
@@ -20,6 +21,8 @@ export interface ProcessMediaInput {
 
 export interface ProcessedMediaResult {
   mediaId: string;
+  /** Module 3 — measured server-side from the file bytes (video uploads). */
+  durationSeconds?: number;
   /** Delivery URL. With the moderation pipeline active this is the CHECKED
    *  route /api/v1/media/file/:id — quarantined media has no public URL. */
   url: string;
@@ -198,6 +201,30 @@ export async function processAndStoreMedia(input: ProcessMediaInput): Promise<Pr
 
   const thumbnailUrl = derivedThumbnailUrl || masterUrl;
 
+  // ── Module 3: measure the ACTUAL video duration from the file bytes ──────
+  // Never trust a duration value submitted by the browser. The pure parser
+  // handles MP4/MOV/WebM; ffprobe (when installed on the host) is the
+  // fallback for exotic containers. Unmeasurable videos store undefined and
+  // the upload-pricing gate treats them fail-closed.
+  let durationSeconds: number | undefined;
+  if (isVideo) {
+    try {
+      let measured: { durationSeconds: number; source: string } | null = null;
+      if (input.fileBuffer) {
+        measured = extractVideoDurationFromBuffer(input.fileBuffer, input.mimetype);
+      } else if (input.filePath) {
+        const buf = await fs.promises.readFile(input.filePath);
+        measured = extractVideoDurationFromBuffer(buf, input.mimetype);
+        if (!measured) measured = await probeDurationWithFfprobe(input.filePath);
+      }
+      if (measured && Number.isFinite(measured.durationSeconds) && measured.durationSeconds > 0) {
+        durationSeconds = durationSecondsCeil(measured.durationSeconds);
+      }
+    } catch (durationError) {
+      console.error("[MediaService] Duration measurement failed:", durationError instanceof Error ? durationError.message : durationError);
+    }
+  }
+
   const mediaDoc = await Media.create({
     ownerId: input.ownerId && Types.ObjectId.isValid(input.ownerId) ? new Types.ObjectId(input.ownerId) : undefined,
     type,
@@ -210,6 +237,7 @@ export async function processAndStoreMedia(input: ProcessMediaInput): Promise<Pr
     aspectRatio,
     orientation,
     originalSize: input.sizeBytes,
+    ...(durationSeconds !== undefined ? { duration: durationSeconds } : {}),
     status: "READY",
     variants: [],
     thumbnailUrl,
@@ -237,6 +265,7 @@ export async function processAndStoreMedia(input: ProcessMediaInput): Promise<Pr
   return {
     mediaId: String(mediaDoc._id),
     url: deliveryUrl,
+    durationSeconds,
     thumbnailUrl: quarantine
       ? isVideo && isCloudinaryConfigured
         ? `${deliveryUrl}?variant=thumbnail`

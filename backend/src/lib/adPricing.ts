@@ -20,6 +20,10 @@ import type { AdConfig } from "./adConfig";
 export interface AdPriceInput {
   advertisingMinutes: number;
   campaignDurationDays: number;
+  /** Module 2 — when set, per-placement rate overrides (from the admin's
+   *  placement configuration) replace the global per-minute rates. */
+  placement?: "feed" | "story" | "reels";
+  placementRates?: { rwfPerMinute: number; gpPerMinute: number };
 }
 
 export interface AdPriceResult {
@@ -52,14 +56,20 @@ export interface AdPriceResult {
  */
 export function calculateAdPrice(input: AdPriceInput, config: AdConfig): AdPriceResult {
   const { advertisingMinutes, campaignDurationDays } = input;
-  const rwfTotal = Math.round(advertisingMinutes * config.rwfPerMinute);
-  const gpTotal = Math.round(advertisingMinutes * config.gpPerMinute);
+  // Module 2: per-placement rates override the global defaults when the admin
+  // configured them. Everything else (freeze-at-payment, server-only calc)
+  // is unchanged.
+  const rwfPerMinute = input.placementRates?.rwfPerMinute ?? config.rwfPerMinute;
+  const gpPerMinute = input.placementRates?.gpPerMinute ?? config.gpPerMinute;
+  const rwfTotal = Math.round(advertisingMinutes * rwfPerMinute);
+  const gpTotal = Math.round(advertisingMinutes * gpPerMinute);
 
   const breakdown = [
+    ...(input.placement ? [{ line: "Placement", value: input.placement }] : []),
     { line: "Advertising minutes", value: `${advertisingMinutes} min` },
     { line: "Campaign duration", value: `${campaignDurationDays} day${campaignDurationDays !== 1 ? "s" : ""}` },
-    { line: "Rate (Real Money)", value: `${config.rwfPerMinute.toLocaleString()} RWF / min` },
-    { line: "Rate (Gihanga Points)", value: `${config.gpPerMinute.toLocaleString()} GP / min` },
+    { line: "Rate (Real Money)", value: `${rwfPerMinute.toLocaleString()} RWF / min` },
+    { line: "Rate (Gihanga Points)", value: `${gpPerMinute.toLocaleString()} GP / min` },
     { line: "Total (Real Money)", value: `${rwfTotal.toLocaleString()} RWF` },
     { line: "Total (Gihanga Points)", value: `${gpTotal.toLocaleString()} GP` },
   ];
@@ -68,9 +78,9 @@ export function calculateAdPrice(input: AdPriceInput, config: AdConfig): AdPrice
     advertisingMinutes,
     campaignDurationDays,
     rwfTotal,
-    rwfPerMinute: config.rwfPerMinute,
+    rwfPerMinute,
     gpTotal,
-    gpPerMinute: config.gpPerMinute,
+    gpPerMinute,
     breakdown,
     pointsEnabled: config.pointsEnabled,
   };

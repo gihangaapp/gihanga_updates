@@ -11,11 +11,13 @@ import {
   Loader2,
   Sparkles,
   Calculator,
+  Layers,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSuperadminAdSettings, useUpdateSuperadminAdSettings, AdConfig } from "@/hooks/use-ads";
+import { useStaffAdPlacements, useUpdateStaffAdPlacements, type AdPlacementEntry } from "@/hooks/use-staff-modules";
 import { formatCount } from "@/lib/format";
 import {
   AdminPageHeader,
@@ -88,6 +90,105 @@ function NumberField({
       />
       {hint && <p className="mt-1 text-[11px] text-muted-foreground">{hint}</p>}
     </div>
+  );
+}
+
+/**
+ * Module 2 — advertising placement (location) management: enable/disable
+ * placements, edit labels/descriptions and set per-placement minute rates
+ * (blank = inherit the global rate).
+ */
+function PlacementsManager({ globalRwf, globalGp }: { globalRwf: number; globalGp: number }) {
+  const { data, isLoading } = useStaffAdPlacements();
+  const updatePlacements = useUpdateStaffAdPlacements();
+  const [draft, setDraft] = useState<AdPlacementEntry[]>([]);
+
+  useEffect(() => {
+    if (data?.placements) setDraft(data.placements);
+  }, [data?.placements]);
+
+  const update = (key: string, patch: Partial<AdPlacementEntry>) =>
+    setDraft((prev) => prev.map((p) => (p.key === key ? { ...p, ...patch } : p)));
+
+  function save() {
+    updatePlacements.mutate(draft, {
+      onSuccess: () => toast.success("Advertising placements saved — advertisers see the new catalogue immediately."),
+      onError: (err: Error) => toast.error(err.message || "Failed to save placements"),
+    });
+  }
+
+  return (
+    <AdminCard className="space-y-4 p-5 lg:col-span-2">
+      <AdminCardHeader
+        title={
+          <span className="flex items-center gap-2">
+            <Layers className="size-4 text-primary" /> Advertising placements
+          </span>
+        }
+        subtitle="Where ads can run, what each placement is for, and its price per minute. Blank rates use the global rates above."
+        action={
+          <Button variant="brand" size="sm" disabled={updatePlacements.isPending || draft.length === 0} onClick={save}>
+            {updatePlacements.isPending ? <Loader2 className="mr-1.5 size-3.5 animate-spin" /> : <Save className="mr-1.5 size-3.5" />} Save placements
+          </Button>
+        }
+      />
+      {isLoading ? (
+        <div className="h-40 animate-pulse rounded-xl bg-muted/50" />
+      ) : (
+        <div className="space-y-3">
+          {draft.map((placement) => (
+            <div key={placement.key} className="rounded-xl border border-border/60 bg-muted/20 p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-extrabold uppercase text-primary">{placement.key}</span>
+                <Input
+                  value={placement.label}
+                  onChange={(e) => update(placement.key, { label: e.target.value })}
+                  className="h-9 min-w-44 flex-1"
+                  aria-label={`${placement.key} label`}
+                />
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-bold text-muted-foreground">Enabled</span>
+                  <AdminToggle checked={placement.enabled} onChange={() => update(placement.key, { enabled: !placement.enabled })} />
+                </div>
+              </div>
+              <Input
+                value={placement.description}
+                onChange={(e) => update(placement.key, { description: e.target.value })}
+                className="mt-2 h-9 text-xs"
+                placeholder="Shown to advertisers when they pick this placement"
+                aria-label={`${placement.key} description`}
+              />
+              <div className="mt-2 grid grid-cols-2 gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="shrink-0 text-[10px] font-bold uppercase text-muted-foreground">RWF / min</span>
+                  <Input
+                    type="number"
+                    min={0}
+                    placeholder={String(globalRwf)}
+                    value={placement.rwfPerMinute ?? ""}
+                    onChange={(e) => update(placement.key, { rwfPerMinute: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) })}
+                    className="h-9"
+                    aria-label={`${placement.key} RWF per minute (blank = global rate)`}
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="shrink-0 text-[10px] font-bold uppercase text-muted-foreground">GP / min</span>
+                  <Input
+                    type="number"
+                    min={0}
+                    placeholder={String(globalGp)}
+                    value={placement.gpPerMinute ?? ""}
+                    onChange={(e) => update(placement.key, { gpPerMinute: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) })}
+                    className="h-9"
+                    aria-label={`${placement.key} GP per minute (blank = global rate)`}
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </AdminCard>
   );
 }
 
@@ -293,6 +394,9 @@ function SuperadminAdSettingsPage() {
               hint="Maximum times the same user sees one ad per hour."
             />
           </AdminCard>
+
+          {/* Module 2 — placement catalogue manager */}
+          <PlacementsManager globalRwf={currentRwfPerMin} globalGp={currentGpPerMin} />
         </div>
       )}
     </div>

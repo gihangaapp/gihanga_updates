@@ -112,6 +112,30 @@ function logVisionDiagnostic(kind: DiagnosticKind, credentialMessage?: string) {
   console.error(`[Moderation][Vision] ${kind}: ${text}`);
 }
 
+/**
+ * Test seam: clears the diagnostic throttle so each test observes its own
+ * server-side diagnostics instead of a previous test's 60 s suppression
+ * window (this keeps the "missing credential file" regression test reliable).
+ */
+export function __resetVisionDiagnosticThrottleForTests(): void {
+  lastLogged.clear();
+}
+
+/**
+ * Server-side credential diagnostic for the case where Vision LOOKS configured
+ * (both env vars present) but the credential file itself is unusable — the
+ * provider never reaches getClient() in that state, so without this log the
+ * actionable message would never be emitted anywhere. The inspector's message
+ * is path-free and secret-free by construction.
+ */
+export function logVisionCredentialDiagnosticIfPresent(): void {
+  const config = getModerationConfig();
+  if (!config.visionEnabled || !config.visionCredentialsPresent || !config.visionProjectIdPresent) return;
+  const credentials = inspectVisionCredentials();
+  if (credentials.status === "ok" && !credentials.projectIdMismatch) return;
+  logVisionDiagnostic("credentials", credentials.message);
+}
+
 // ─── SafeSearch call ────────────────────────────────────────────────────────
 
 interface SafeSearchAnnotation {

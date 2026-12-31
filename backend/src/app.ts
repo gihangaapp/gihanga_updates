@@ -8,6 +8,7 @@ import { rateKey, authKey } from "./lib/rateKey";
 import consumerAuthRoutes from "./routes/v1/auth/consumerAuth";
 import staffAuthRoutes from "./routes/v1/system/auth/staffAuth";
 import uploadRoutes from "./routes/v1/uploads/upload";
+import uploadPaymentsRoutes from "./routes/v1/uploads/uploadPayments";
 import postsRoutes from "./routes/v1/posts/posts";
 import followRoutes from "./routes/v1/social/follow";
 import likesRoutes from "./routes/v1/social/likes";
@@ -43,6 +44,9 @@ import staffAchievementsRoutes from "./routes/v1/system/achievements/staffAchiev
 import staffContentRoutes from "./routes/v1/system/content/staffContent";
 import consumerModerationRoutes from "./routes/v1/moderation/consumerModeration";
 import staffWorkspaceRoutes from "./routes/v1/system/workspace/staffWorkspace";
+import staffSubscriptionsRoutes from "./routes/v1/system/subscriptions/staffSubscriptions";
+import staffMonetizationRoutes from "./routes/v1/system/monetization/staffMonetization";
+import staffUploadsRoutes from "./routes/v1/system/uploads/staffUploads";
 import supportRoutes from "./routes/v1/support/support";
 import verificationRoutes from "./routes/v1/verification/verification";
 
@@ -135,6 +139,7 @@ export function createApp(): Express {
   app.use("/api/v1/auth", consumerAuthRoutes);
   app.use("/api/v1/system/auth", staffAuthRoutes);
   app.use("/api/v1/uploads", uploadRoutes);
+  app.use("/api/v1/uploads/payments", uploadPaymentsRoutes);
   app.use("/api/v1/posts", postsRoutes);
   app.use("/api/v1/follow", followRoutes);
   app.use("/api/v1/likes", likesRoutes);
@@ -170,6 +175,9 @@ export function createApp(): Express {
   app.use("/api/v1/system/content", staffContentRoutes);
   app.use("/api/v1/moderation", consumerModerationRoutes);
   app.use("/api/v1/system/workspace", staffWorkspaceRoutes);
+  app.use("/api/v1/system/story-subscriptions", staffSubscriptionsRoutes);
+  app.use("/api/v1/system/monetization", staffMonetizationRoutes);
+  app.use("/api/v1/system/uploads", staffUploadsRoutes);
   app.use("/api/v1/support", supportRoutes);
   app.use("/api/v1/verification", verificationRoutes);
 

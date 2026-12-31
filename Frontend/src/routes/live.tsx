@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import {
+import { 
   Flame,
   Gift,
   Lock,
@@ -13,6 +13,7 @@ import {
   Users,
   Video,
   VideoOff,
+  ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
@@ -26,7 +27,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { MobileGoLive } from "@/components/live/MobileGoLive";
 import { useCameraPreview, useBrowserLiveRoom } from "@/lib/live-room";
 import { formatCount } from "@/lib/format";
-import { useLiveStreams, useStartLive, type LiveStreamData } from "@/hooks/use-live";
+import { useLiveStreams, useStartLive, useLiveEligibility, type LiveStreamData } from "@/hooks/use-live";
 import { getLiveSocket } from "@/lib/socket-client";
 import { cn } from "@/lib/utils";
 
@@ -152,10 +153,15 @@ export function GoLiveDialog({
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const startLive = useStartLive(asStaff);
+  const eligibility = useLiveEligibility();
   const [step, setStep] = useState<"details" | "preview">("details");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [subsOnly, setSubsOnly] = useState(false);
+  // Module 5 — two live permissions. Moderator Live requires an admin-granted
+  // permission (verified server-side on every start).
+  const [mode, setMode] = useState<"normal" | "moderator">("normal");
+  const moderatorLiveAvailable = Boolean(asStaff || eligibility.data?.moderatorLive.active);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const { stream, error, micOn, camOn, cameraDeviceId, facing, toggleMic, toggleCam, flipCamera } =
@@ -208,6 +214,7 @@ export function GoLiveDialog({
         description: description.trim() || undefined,
         subsOnly,
         giftsEnabled: true,
+        mode,
       },
       {
         onSuccess: (data) => {
@@ -215,7 +222,21 @@ export function GoLiveDialog({
           reset();
           navigate({ to: "/live/$streamId", params: { streamId: data.stream._id } });
         },
-        onError: (err: any) => toast.error(err.message || "Couldn't start your stream"),
+        onError: (err: any) => {
+          // Module 5 — the backend explains WHY a stream can't start.
+          if (err?.eligibility?.reasons?.length) {
+            toast.error("You don't meet the live requirements yet", {
+              description: err.eligibility.reasons.join(" "),
+            });
+            return;
+          }
+          if (err?.moderatorLiveRequired) {
+            toast.error("Moderator Live is a special permission — an administrator must activate it for your account.");
+            setMode("normal");
+            return;
+          }
+          toast.error(err.message || "Couldn't start your stream");
+        },
       },
     );
   }
@@ -273,7 +294,60 @@ export function GoLiveDialog({
                 comment and react, and you earn from each. You can adjust prices while live.
               </p>
             )}
-            <Button variant="brand" size="lg" onClick={goToPreview}>
+
+            {/* Module 5 — Normal Live vs Moderator Live */}
+            {!asStaff && (
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setMode("normal")}
+                  className={cn(
+                    "flex flex-col items-start gap-1 rounded-xl border p-3 text-left text-xs font-bold",
+                    mode === "normal" ? "border-primary bg-primary-soft text-primary" : "border-border text-muted-foreground",
+                  )}
+                >
+                  <Radio className="size-4" />
+                  Normal Live
+                  <span className="text-[10px] font-medium text-muted-foreground">Standard live stream</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!moderatorLiveAvailable}
+                  onClick={() => setMode("moderator")}
+                  className={cn(
+                    "flex flex-col items-start gap-1 rounded-xl border p-3 text-left text-xs font-bold",
+                    mode === "moderator" ? "border-aqua bg-aqua/10 text-aqua-foreground" : "border-border text-muted-foreground",
+                    !moderatorLiveAvailable && "cursor-not-allowed opacity-45",
+                  )}
+                  title={moderatorLiveAvailable ? undefined : "An administrator must grant you Moderator Live"}
+                >
+                  <ShieldCheck className="size-4" />
+                  Moderator Live
+                  <span className="text-[10px] font-medium text-muted-foreground">
+                    {moderatorLiveAvailable ? "Permission active" : "Permission required"}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {/* Eligibility explanation — why live is or isn't available */}
+            {!asStaff && eligibility.data && !eligibility.data.normal.eligible && (
+              <div className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs text-warning-foreground">
+                <p className="font-bold">Live streaming requirements</p>
+                <ul className="mt-1.5 list-disc space-y-1 pl-4">
+                  {eligibility.data.normal.reasons.map((reason) => (
+                    <li key={reason}>{reason}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <Button
+              variant="brand"
+              size="lg"
+              onClick={goToPreview}
+              disabled={!asStaff && Boolean(eligibility.data && !eligibility.data.normal.eligible)}
+            >
               Continue
             </Button>
           </div>

@@ -33,7 +33,7 @@ import { openCreate } from "@/components/create/CreateHub";
 import { useFeedState } from "@/lib/feed-store";
 import { formatCount } from "@/lib/format";
 import { mediaUrl } from "@/lib/api-client";
-import { useStudioAnalytics } from "@/hooks/use-studio";
+import { useStudioAnalytics, useStudioMonetization } from "@/hooks/use-studio";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/studio")({
@@ -111,6 +111,8 @@ function StudioPage() {
   const [filter, setFilter] = useState<"all" | "published" | "scheduled" | "draft">("all");
   const { scheduled } = useFeedState();
   const { data, isLoading } = useStudioAnalytics();
+  // Module 6 — REAL monetization status + performance factors (no invented earnings).
+  const monetization = useStudioMonetization();
 
   const days = range === "7d" ? (data?.dailyStats ?? []).slice(-7) : (data?.dailyStats ?? []);
   const chartData = days.map((d) => ({
@@ -199,6 +201,94 @@ function StudioPage() {
             icon={BarChart3}
           />
         </div>
+
+        {/* Module 6 — Creator Monetization */}
+        <section className="surface-card mb-4 p-4" data-testid="monetization-panel">
+          <header className="mb-3 flex flex-wrap items-center gap-2">
+            <h2 className="mr-auto font-display text-base font-bold">Monetization</h2>
+            {monetization.data && (
+              <span
+                className={cn(
+                  "rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide",
+                  monetization.data.monetization.status === "active"
+                    ? "bg-success/15 text-success-foreground"
+                    : monetization.data.monetization.status === "disabled"
+                      ? "bg-danger/15 text-danger-foreground"
+                      : "bg-muted text-muted-foreground",
+                )}
+              >
+                {monetization.data.monetization.status === "active"
+                  ? "Monetization active"
+                  : monetization.data.monetization.status === "disabled"
+                    ? "Monetization disabled by admin"
+                    : monetization.data.eligibility.eligible
+                      ? "Eligible — pending review"
+                      : "Not yet eligible"}
+              </span>
+            )}
+          </header>
+          {monetization.isLoading ? (
+            <p className="py-4 text-sm text-muted-foreground">Loading monetization status…</p>
+          ) : monetization.data ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">Your performance (actual records)</p>
+                <dl className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-elevated p-2.5">
+                    <dt className="text-[10px] font-bold text-muted-foreground">Views</dt>
+                    <dd className="text-sm font-extrabold">{formatCount(monetization.data.metrics.totalViews)}</dd>
+                  </div>
+                  <div className="rounded-xl bg-elevated p-2.5">
+                    <dt className="text-[10px] font-bold text-muted-foreground">Likes</dt>
+                    <dd className="text-sm font-extrabold">{formatCount(monetization.data.metrics.totalLikes)}</dd>
+                  </div>
+                  <div className="rounded-xl bg-elevated p-2.5">
+                    <dt className="text-[10px] font-bold text-muted-foreground">Comments</dt>
+                    <dd className="text-sm font-extrabold">{formatCount(monetization.data.metrics.totalComments)}</dd>
+                  </div>
+                  <div className="rounded-xl bg-elevated p-2.5">
+                    <dt className="text-[10px] font-bold text-muted-foreground">Esteems</dt>
+                    <dd className="text-sm font-extrabold">{formatCount(monetization.data.metrics.followers)}</dd>
+                  </div>
+                  <div className="rounded-xl bg-elevated p-2.5">
+                    <dt className="text-[10px] font-bold text-muted-foreground">Achievements</dt>
+                    <dd className="text-sm font-extrabold">{monetization.data.metrics.achievements}</dd>
+                  </div>
+                  <div className="rounded-xl bg-elevated p-2.5">
+                    <dt className="text-[10px] font-bold text-muted-foreground">Location</dt>
+                    <dd className="text-sm font-extrabold">
+                      {monetization.data.metrics.location
+                        ? `${monetization.data.metrics.location.country}${monetization.data.metrics.location.district ? ` · ${monetization.data.metrics.location.district}` : ""}`
+                        : "—"}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  Account age {monetization.data.metrics.accountAgeDays} days ·{" "}
+                  {monetization.data.monetization.status === "active"
+                    ? "Your monetization was enabled by the platform — keep publishing!"
+                    : "No earnings are shown because no payout formula has been configured."}
+                </p>
+              </div>
+              <div>
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">Eligibility factors</p>
+                {monetization.data.eligibility.eligible ? (
+                  <p className="rounded-xl bg-success/10 p-3 text-sm font-semibold text-success-foreground">
+                    You meet all configured monetization requirements. The platform team reviews and enables monetization.
+                  </p>
+                ) : (
+                  <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+                    {monetization.data.eligibility.unmet.map((reason) => (
+                      <li key={reason}>{reason}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          ) : (
+            <p className="py-4 text-sm text-muted-foreground">Monetization information is unavailable right now.</p>
+          )}
+        </section>
 
         <section className="surface-card mb-4 p-4">
           <header className="mb-4 flex flex-wrap items-center gap-2">

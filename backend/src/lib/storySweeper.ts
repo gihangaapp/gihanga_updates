@@ -3,6 +3,7 @@ import { Media } from "../models/Media";
 import { Types } from "mongoose";
 import { deleteCloudinaryAsset, isCloudinaryConfigured } from "./cloudinary";
 import { moderationActive } from "../middleware/upload";
+import { expireDueSubscriptions } from "./storySubscriptions";
 
 /**
  * Story retention sweeper.
@@ -116,12 +117,18 @@ export function startStorySweeper(): void {
     sweepExpiredStories().catch((err) =>
       console.error("[StorySweeper] initial sweep failed:", err instanceof Error ? err.message : err),
     );
+    // Module 4 — flip elapsed story frame subscriptions to "expired". Access
+    // is ALSO denied at read time, so a missed sweep never grants access.
+    expireDueSubscriptions()
+      .then((n) => { if (n > 0) console.log(`[StorySweeper] Expired ${n} story frame subscription(s).`); })
+      .catch((err) => console.error("[StorySweeper] subscription expiry failed:", err instanceof Error ? err.message : err));
   }, 30_000);
 
   setInterval(() => {
     sweepExpiredStories().catch((err) =>
       console.error("[StorySweeper] sweep failed:", err instanceof Error ? err.message : err),
     );
+    expireDueSubscriptions().catch(() => undefined);
   }, SWEEP_INTERVAL_MS);
 
   console.log("[StorySweeper] Started — expired stories and their media are purged every 15 minutes.");

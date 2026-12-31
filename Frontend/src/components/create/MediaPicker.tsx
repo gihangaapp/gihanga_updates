@@ -25,7 +25,7 @@ interface MediaPickerProps {
   accept?: MediaAccept;
   multiple?: boolean;
   maxFiles?: number;
-  maxDurationSeconds?: number;
+  maxDurationSeconds?: number | undefined;
   files: MediaFile[];
   onChange: (files: MediaFile[]) => void;
   className?: string;

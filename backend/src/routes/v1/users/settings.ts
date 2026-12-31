@@ -11,6 +11,7 @@ import { Comment } from "../../../models/Comment";
 import { Block } from "../../../models/Block";
 import { Wallet } from "../../../models/Wallet";
 import { normalizeRwandaPhone } from "../../../lib/phone";
+import { sanitizeUserLocation } from "../../../lib/userLocation";
 
 const router = Router();
 
@@ -97,6 +98,16 @@ router.get("/", authenticateConsumer, async (req: AuthenticatedRequest, res: Res
           followingCount: userDoc.followingCount || 0,
           postsCount: userDoc.postsCount || 0,
           mtnMomoNumber: userDoc.mtnMomoNumber || "",
+          location: userDoc.location
+            ? {
+                country: userDoc.location.country,
+                province: userDoc.location.province || null,
+                district: userDoc.location.district || null,
+                sector: userDoc.location.sector || null,
+                city: userDoc.location.city || null,
+              }
+            : null,
+          monetizationStatus: userDoc.monetization?.status || "none",
           createdAt: userDoc.createdAt,
         }
       : null;
@@ -175,6 +186,18 @@ router.patch("/", authenticateConsumer, async (req: AuthenticatedRequest, res: R
         userChanged = true;
       }
 
+      // Module 1 — location updates modify the SAME user record.
+      if (updates.location !== undefined) {
+        const sanitized = sanitizeUserLocation(updates.location);
+        if (updates.location === null || sanitized) {
+          userDoc.location = (sanitized ?? undefined) as typeof userDoc.location;
+          userDoc.markModified("location");
+          userChanged = true;
+        } else if (updates.location && typeof updates.location === "object") {
+          return res.status(400).json({ error: "Invalid location: select a valid country" });
+        }
+      }
+
       if (userChanged) {
         await userDoc.save();
       }
@@ -186,6 +209,7 @@ router.patch("/", authenticateConsumer, async (req: AuthenticatedRequest, res: R
     delete updates.bio;
     delete updates.avatarUrl;
     delete updates.avatarHue;
+    delete updates.location;
 
     const settings = await UserSettings.findOneAndUpdate(
       { user: userId },
@@ -210,6 +234,16 @@ router.patch("/", authenticateConsumer, async (req: AuthenticatedRequest, res: R
           followingCount: userDoc.followingCount || 0,
           postsCount: userDoc.postsCount || 0,
           mtnMomoNumber: userDoc.mtnMomoNumber || "",
+          location: userDoc.location
+            ? {
+                country: userDoc.location.country,
+                province: userDoc.location.province || null,
+                district: userDoc.location.district || null,
+                sector: userDoc.location.sector || null,
+                city: userDoc.location.city || null,
+              }
+            : null,
+          monetizationStatus: userDoc.monetization?.status || "none",
           createdAt: userDoc.createdAt,
         }
       : null;

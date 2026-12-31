@@ -18,9 +18,124 @@ import { clearLiveViewers } from "../../../lib/redis";
 import { endStream } from "../../../services/liveStreamService";
 import { getPaidInteractionDefaults, isStaffRole, PAID_INTERACTION_BOUNDS } from "../../../lib/paidInteractions";
 import { MAX_LIVE_DURATION_MS } from "../../../lib/liveConfig";
+import {
+  getNormalLiveEligibilityConfig,
+  evaluateNormalLiveEligibility,
+  type LiveEligibilitySubject,
+} from "../../../lib/liveEligibility";
+import { ModeratorLivePermission } from "../../../models/ModeratorLivePermission";
+import { UserAchievement } from "../../../models/Achievement";
 
 const router = Router();
 const HOST_FIELDS = "name username avatarHue avatarUrl isCreator verified followersCount role";
+
+// ── Module 5 helpers ──────────────────────────────────────────────────────────
+
+/** Computes the real eligibility inputs (achievement count) for a user. */
+async function buildEligibilitySubject(user: any): Promise<LiveEligibilitySubject & { achievementsCount: number }> {
+  const achievementsCount = await UserAchievement.countDocuments({ user: user._id, revokedAt: null }).catch(() => 0);
+  return {
+    status: user.status,
+    role: user.role,
+    createdAt: user.createdAt,
+    postsCount: user.postsCount,
+    followersCount: user.followersCount,
+    emailVerified: user.emailVerified,
+    isCreator: user.isCreator,
+    achievementsCount,
+  };
+}
+
+async function hasModeratorLivePermission(userId: string): Promise<boolean> {
+  const permission = await ModeratorLivePermission.findOne({ user: userId, active: true }).select("_id").lean().catch(() => null);
+  return Boolean(permission);
+}
+
+// GET /api/v1/live/eligibility — why the current user can (or cannot) start
+// Normal Live, and whether they hold the Moderator Live permission.
+router.get("/eligibility", authenticateConsumerOrStaff, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const user = await User.findById(req.user!.userId);
+    if (!user) return res.status(404).json({ error: "Account not found" });
+
+    const isStaff = isStaffRole(user.role);
+    const config = await getNormalLiveEligibilityConfig();
+    const subject = await buildEligibilitySubject(user);
+    const evaluation = evaluateNormalLiveEligibility(subject, config);
+    const moderatorLiveActive = isStaff || (await hasModeratorLivePermission(String(user._id)));
+
+    return res.json({
+      normal: {
+        eligible: isStaff || evaluation.eligible,
+        reasons: isStaff ? [] : (evaluation.eligible ? [] : evaluation.reasons),
+        config: {
+          enabled: config.enabled,
+          minAccountAgeDays: config.minAccountAgeDays,
+          minPosts: config.minPosts,
+          minFollowers: config.minFollowers,
+          requireEmailVerified: config.requireEmailVerified,
+          requireCreator: config.requireCreator,
+          minAchievements: config.minAchievements,
+        },
+      },
+      moderatorLive: {
+        active: moderatorLiveActive,
+        isStaff,
+      },
+      isCreator: user.isCreator,
+    });
+  } catch {
+    return res.status(500).json({ error: "Failed to evaluate live eligibility" });
+  }
+});
+
+// GET /api/v1/live/:id/performers — the organized performer list for a stream.
+//
+// ASSUMPTION (documented in the development report): the client notes mention
+// a "Performer List" with interactions varying by list membership. The
+// existing live system's performer concept is the host + co-hosts (people
+// broadcasting in the stream) plus stream moderators (people with
+// moderation interaction rights). This endpoint surfaces exactly those
+// existing roles — no new privileges are invented.
+router.get("/:id/performers", optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const stream = await LiveStream.findById(req.params.id)
+      .populate("host", HOST_FIELDS)
+      .populate("coHosts", HOST_FIELDS)
+      .populate("moderators", "name username avatarHue avatarUrl isCreator verified");
+    if (!stream) return res.status(404).json({ error: "Stream not found" });
+
+    const hostId = String((stream.host as any)?._id ?? stream.host);
+    const performers = [
+      {
+        user: stream.host,
+        role: "host",
+        interactions: { broadcast: true, moderate: true, coStream: true },
+        joinedAt: stream.startedAt ?? stream.createdAt,
+      },
+      ...((stream.coHosts as unknown[]) ?? []).map((coHost) => ({
+        user: coHost,
+        role: "performer",
+        interactions: { broadcast: true, moderate: false, coStream: true },
+        joinedAt: null as Date | null,
+      })),
+      ...((stream.moderators as unknown[]) ?? []).filter((m) => String((m as any)?._id) !== hostId).map((moderator) => ({
+        user: moderator,
+        role: "moderator",
+        interactions: { broadcast: false, moderate: true, coStream: false },
+        joinedAt: null as Date | null,
+      })),
+    ];
+
+    return res.json({
+      performers,
+      mode: stream.mode,
+      status: stream.status,
+    });
+  } catch {
+    return res.status(500).json({ error: "Failed to load performers" });
+  }
+});
 
 // PATCH /api/v1/live/:id/settings — host adjusts gifts/subsOnly/paidInteractions while live
 router.patch("/:id/settings", authenticateConsumerOrStaff, async (req: AuthenticatedRequest, res: Response) => {
@@ -85,8 +200,35 @@ router.post("/start", authenticateConsumerOrStaff, async (req: AuthenticatedRequ
   try {
     const user = await User.findById(req.user!.userId);
     if (!user) return res.status(404).json({ error: "Account not found" });
-    if (!user.isCreator && user.role === "user") {
-      return res.status(403).json({ error: "Only creator or staff accounts can go live" });
+
+    // ── Module 5: two distinct live permissions ────────────────────────────────
+    // mode "normal" (default): ordinary users AND creators may stream, subject
+    // to the admin-configured eligibility rules (defaults preserve streaming
+    // for everyone in good standing). Staff hosts always pass.
+    // mode "moderator": requires an active ModeratorLivePermission granted by
+    // an admin (or a staff role). Verified HERE on every request — never by
+    // hiding a frontend button.
+    const isStaff = isStaffRole(user.role);
+    const requestedMode = req.body.mode === "moderator" ? "moderator" : "normal";
+
+    if (requestedMode === "moderator") {
+      const permitted = isStaff || (await hasModeratorLivePermission(String(user._id)));
+      if (!permitted) {
+        return res.status(403).json({
+          error: "Moderator Live is a special permission. An administrator must activate it for your account.",
+          moderatorLiveRequired: true,
+        });
+      }
+    } else if (!isStaff) {
+      const config = await getNormalLiveEligibilityConfig();
+      const subject = await buildEligibilitySubject(user);
+      const evaluation = evaluateNormalLiveEligibility(subject, config);
+      if (!evaluation.eligible) {
+        return res.status(403).json({
+          error: "You do not meet the live streaming requirements yet.",
+          eligibility: evaluation,
+        });
+      }
     }
 
     const existing = await LiveStream.findOne({ host: user._id, status: "live" });
@@ -143,6 +285,7 @@ router.post("/start", authenticateConsumerOrStaff, async (req: AuthenticatedRequ
       host: user._id,
       title: title.trim().slice(0, 200),
       description: description?.trim().slice(0, 1000),
+      mode: requestedMode,
       subsOnly: Boolean(subsOnly),
       giftsEnabled: giftsEnabled !== false,
       paidInteractions: {

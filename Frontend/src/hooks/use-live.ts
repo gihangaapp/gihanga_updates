@@ -87,7 +87,12 @@ export function useStartLive(asStaff = false) {
       description?: string | undefined;
       subsOnly?: boolean | undefined;
       giftsEnabled?: boolean | undefined;
-    }) => api.post<{ stream: LiveStreamData }>("/live/start", input, asStaff),
+      mode?: "normal" | "moderator" | undefined;
+    }) => api.post<{ stream: LiveStreamData; error?: string; moderatorLiveRequired?: boolean; eligibility?: { reasons?: string[] } }>(
+      "/live/start",
+      input,
+      asStaff,
+    ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["live"] }),
   });
 }
@@ -296,5 +301,55 @@ export function useSaveLiveKeywords() {
     mutationFn: (keywords: string[]) =>
       api.put<{ keywords: string[] }>("/system/live/keywords", { keywords }, true),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["staff", "live", "keywords"] }),
+  });
+}
+
+// ── Module 5: live eligibility + moderator live ─────────────────────────────
+
+export interface LiveEligibilityResponse {
+  normal: {
+    eligible: boolean;
+    reasons: string[];
+    config: {
+      enabled: boolean;
+      minAccountAgeDays: number;
+      minPosts: number;
+      minFollowers: number;
+      requireEmailVerified: boolean;
+      requireCreator: boolean;
+      minAchievements: number;
+    };
+  };
+  moderatorLive: { active: boolean; isStaff: boolean };
+  isCreator: boolean;
+}
+
+/** Why the signed-in user can (or cannot) go live right now. */
+export function useLiveEligibility() {
+  return useQuery({
+    queryKey: ["live", "eligibility"],
+    queryFn: ({ signal }) => api.get<LiveEligibilityResponse>("/live/eligibility", false, signal),
+    staleTime: 15_000,
+  });
+}
+
+export interface PerformerEntry {
+  user: PostAuthor;
+  role: "host" | "performer" | "moderator";
+  interactions: { broadcast: boolean; moderate: boolean; coStream: boolean };
+  joinedAt: string | null;
+}
+
+/** The organized performer list for a stream (host + co-hosts + moderators). */
+export function usePerformers(streamId: string | undefined) {
+  return useQuery({
+    queryKey: ["live", "performers", streamId],
+    queryFn: ({ signal }) =>
+      api.get<{ performers: PerformerEntry[]; mode: "normal" | "moderator"; status: string }>(
+        `/live/${streamId}/performers`,
+        false,
+        signal,
+      ),
+    enabled: Boolean(streamId),
   });
 }

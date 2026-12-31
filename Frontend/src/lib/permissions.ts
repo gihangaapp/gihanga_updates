@@ -42,6 +42,11 @@ export type Permission =
   | "ads.payment.verify"
   | "ads.manage"
   | "ads.remove"
+  | "ads.placements.manage"
+  | "uploads.pricing.manage"
+  | "subscriptions.manage"
+  | "live.eligibility.manage"
+  | "monetization.manage"
   | "analytics.view"
   | "analytics.revenue"
   | "rewards.view"
@@ -123,6 +128,12 @@ const ADMIN_PERMISSIONS: Set<Permission> = new Set([
   "approvals.view",
   "moderation.investigations.view",
   "moderation.enforcement.view",
+  // Module 2-6 additions (admin-managed platform configuration)
+  "ads.placements.manage",
+  "uploads.pricing.manage",
+  "subscriptions.manage",
+  "live.eligibility.manage",
+  "monetization.manage",
 ]);
 
 const ADMIN_OPTIONAL_PERMISSIONS: Set<Permission> = new Set([
@@ -192,6 +203,11 @@ export const STAFF_PERMISSION_GROUPS: { label: string; permissions: Permission[]
 export function permissionLabel(permission: Permission): string {
   const known: Record<string, string> = {
     "moderation.queue.view": "View report inbox",
+    "ads.placements.manage": "Manage advertising placements",
+    "uploads.pricing.manage": "Configure upload pricing",
+    "subscriptions.manage": "Manage story frame subscriptions",
+    "live.eligibility.manage": "Configure live eligibility & permissions",
+    "monetization.manage": "Manage creator monetization",
     "moderation.queue.action": "Resolve reports",
     "moderation.queue.escalate": "Escalate reports",
     "moderation.content.view": "Review held content",

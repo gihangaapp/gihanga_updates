@@ -1,6 +1,17 @@
 import { Schema, model, Document, Types } from "mongoose";
 import { ModerationStatus } from "../lib/moderation/types";
 
+export type StoryFrameTier = "free" | "premium" | "premium_plus";
+
+export interface IStoryFrameSnapshot {
+  name: string;
+  tier: StoryFrameTier;
+  /** Inline presentation tokens (colors/gradient/style) captured at publish time. */
+  color?: string;
+  colorTo?: string;
+  style?: string;
+}
+
 export interface IStory extends Document {
   author: Types.ObjectId;
   mediaUrl: string;
@@ -8,6 +19,11 @@ export interface IStory extends Document {
   mediaType: "image" | "video";
   caption?: string;
   duration: number;
+  /** Decorative frame id (must pass a server-side entitlement check). */
+  frameId?: string;
+  /** Denormalized frame display data captured at publish time so viewers
+   *  always see the frame even if the admin later edits the definition. */
+  frameSnapshot?: IStoryFrameSnapshot;
   expiresAt: Date;
   /** Content-safety state. Stories have no `status` field, so this sub-doc
  *  IS the visibility gate: read paths exclude anything not "approved"
@@ -32,6 +48,17 @@ const StorySchema = new Schema<IStory>(
     mediaType: { type: String, enum: ["image", "video"], default: "image" },
     caption: { type: String, maxlength: 500 },
     duration: { type: Number, default: 4200 },
+    frameId: { type: String, index: true },
+    frameSnapshot: {
+      type: {
+        name: { type: String, maxlength: 64 },
+        tier: { type: String, enum: ["free", "premium", "premium_plus"] },
+        color: { type: String, maxlength: 32 },
+        colorTo: { type: String, maxlength: 32 },
+        style: { type: String, maxlength: 32 },
+      },
+      default: undefined,
+    },
     expiresAt: { type: Date, required: true },
     moderation: {
       status: {

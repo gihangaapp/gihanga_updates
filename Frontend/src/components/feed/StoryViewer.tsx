@@ -242,7 +242,7 @@ export function StoryViewer({
   useEffect(() => {
     if (itemId && !item?.mediaUrl?.trim()) {
       setReadyItemId(itemId);
-      if (item.mediaType === "video") setVideoFailedItemId(itemId);
+      if (item?.mediaType === "video") setVideoFailedItemId(itemId);
     }
   }, [itemId, item?.mediaUrl, item?.mediaType]);
 
@@ -437,6 +437,25 @@ export function StoryViewer({
         onTouchEnd={handleTouchEnd}
         className="relative h-[100dvh] w-full overflow-hidden bg-black sm:h-[88vh] sm:max-h-[900px] sm:w-[420px] sm:rounded-3xl shadow-float"
       >
+        {/* Module 4 — decorative story frame (captured at publish time). */}
+        {item.frameSnapshot?.color && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-20"
+            style={
+              item.frameSnapshot.style === "gradient"
+                ? { background: `linear-gradient(135deg, ${item.frameSnapshot.color}, ${item.frameSnapshot.colorTo || item.frameSnapshot.color})`, maskImage: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)", maskComposite: "exclude", WebkitMaskComposite: "xor", padding: "6px", borderRadius: "1.5rem" }
+                : item.frameSnapshot.style === "dashed"
+                  ? { border: `6px dashed ${item.frameSnapshot.color}` }
+                  : item.frameSnapshot.style === "glow"
+                    ? { boxShadow: `inset 0 0 24px 6px ${item.frameSnapshot.color}88`, border: `3px solid ${item.frameSnapshot.color}` }
+                    : item.frameSnapshot.style === "double"
+                      ? { border: `3px solid ${item.frameSnapshot.color}`, boxShadow: `inset 0 0 0 6px ${item.frameSnapshot.color}55` }
+                      : { border: `6px solid ${item.frameSnapshot.color}` }
+            }
+          />
+        )}
+
         {/* Video or Image Stage */}
         {image && item.mediaType === "video" ? (
           <video

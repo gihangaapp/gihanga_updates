@@ -10,6 +10,8 @@ import { notify } from "../../../lib/notify";
 import { authenticateConsumer, AuthenticatedRequest } from "../../../middleware/rbac";
 import { maybeAwardDailyLogin, maybeAwardReferral } from "../../../lib/rewards";
 import { recordPlatformActivity } from "../../../services/platformActivity";
+import { sanitizeUserLocation, publicOwnLocation } from "../../../lib/userLocation";
+import { ModeratorLivePermission } from "../../../models/ModeratorLivePermission";
 
 const router = Router();
 
@@ -45,6 +47,10 @@ function serializeUser(user: IUser) {
     coverUrl: user.coverUrl || null,
     bio: user.bio,
     interests: user.interests,
+    // Module 1 — location is own-profile data only (never sent on public views).
+    location: publicOwnLocation(user.location),
+    // Module 6 — own monetization status.
+    monetizationStatus: user.monetization?.status ?? "none",
     onboarded: user.onboarded,
     isLive: user.isLive,
     followersCount: user.followersCount,
@@ -52,6 +58,17 @@ function serializeUser(user: IUser) {
     postsCount: user.postsCount,
     createdAt: user.createdAt,
   };
+}
+
+/** Module 5 — own Moderator Live permission state for the live UI. */
+async function serializeUserWithLivePermissions(user: IUser) {
+  const base = serializeUser(user);
+  const permission = await ModeratorLivePermission
+    .findOne({ user: user._id, active: true })
+    .select("_id")
+    .lean()
+    .catch(() => null);
+  return { ...base, moderatorLiveActive: Boolean(permission) };
 }
 
 async function sendVerificationEmail(user: IUser, code: string) {
@@ -91,10 +108,18 @@ router.post("/register", async (req: Request, res: Response) => {
       interests,
       followingUsernames,
       onboarded,
+      location,
     } = req.body;
 
     if (!name || !email || !username || !password) {
       return res.status(400).json({ error: "Name, email, username, and password are required" });
+    }
+
+    // Module 1 — collect and validate the registration location. Optional but
+    // structured: when provided it must contain a valid ISO-2 country code.
+    const sanitizedLocation = sanitizeUserLocation(location);
+    if (location && typeof location === "object" && !sanitizedLocation) {
+      return res.status(400).json({ error: "Invalid location: select a valid country" });
     }
 
     const cleanUsername = normalizeUsername(username);
@@ -127,6 +152,7 @@ router.post("/register", async (req: Request, res: Response) => {
       bio: bio ? bio.trim() : "",
       role: "user",
       isCreator: Boolean(isCreator),
+      ...(sanitizedLocation ? { location: sanitizedLocation } : {}),
       emailVerified: true,
       verified: true,
       interests: Array.isArray(interests) ? interests : [],
@@ -257,7 +283,7 @@ router.post("/login", async (req: Request, res: Response) => {
     return res.json({
       message: user.emailVerified ? "Sign in successful" : "Signed in — please verify your email",
       needsVerification: !user.emailVerified,
-      user: serializeUser(user),
+      user: await serializeUserWithLivePermissions(user),
       tokens,
     });
   } catch (error: any) {
@@ -274,7 +300,7 @@ router.get("/me", authenticateConsumer, async (req: AuthenticatedRequest, res: R
       return res.status(401).json({ error: "Unauthenticated" });
     }
 
-    return res.json({ user: serializeUser(user) });
+    return res.json({ user: await serializeUserWithLivePermissions(user) });
   } catch (error: any) {
     return res.status(500).json({ error: "Failed to fetch profile" });
   }
@@ -283,7 +309,7 @@ router.get("/me", authenticateConsumer, async (req: AuthenticatedRequest, res: R
 // PATCH /api/v1/auth/me
 router.patch("/me", authenticateConsumer, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { name, bio, avatarHue, avatarUrl, interests, username, onboarded } = req.body;
+    const { name, bio, avatarHue, avatarUrl, interests, username, onboarded, location } = req.body;
     const user = await User.findById(req.user?.userId);
     if (!user) {
       return res.status(401).json({ error: "Unauthenticated" });
@@ -307,10 +333,21 @@ router.patch("/me", authenticateConsumer, async (req: AuthenticatedRequest, res:
     if (avatarUrl !== undefined) user.avatarUrl = avatarUrl;
     if (Array.isArray(interests)) user.interests = interests.map((topic) => String(topic).trim()).filter(Boolean);
     if (onboarded !== undefined) user.onboarded = Boolean(onboarded);
+    // Module 1 — profile updates may change the saved location. This modifies
+    // the SAME user record (no duplicate accounts are created).
+    if (location !== undefined) {
+      const sanitized = sanitizeUserLocation(location);
+      if (location === null || sanitized) {
+        user.location = sanitized ?? undefined;
+        user.markModified("location");
+      } else if (location && typeof location === "object") {
+        return res.status(400).json({ error: "Invalid location: select a valid country" });
+      }
+    }
 
     await user.save();
 
-    return res.json({ user: serializeUser(user) });
+    return res.json({ user: await serializeUserWithLivePermissions(user) });
   } catch (error: any) {
     if (error?.code === 11000) {
       const field = Object.keys(error.keyPattern || {})[0] || "field";

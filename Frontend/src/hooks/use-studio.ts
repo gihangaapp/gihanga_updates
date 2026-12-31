@@ -40,3 +40,48 @@ export function useStudioAnalytics() {
     queryFn: () => api.get<StudioAnalytics>("/studio/analytics"),
   });
 }
+
+// ── Module 6: creator monetization ──────────────────────────────────────────
+
+export interface MonetizationStatus {
+  monetization: {
+    status: "none" | "active" | "disabled";
+    enabledAt: string | null;
+    note: string | null;
+  };
+  metrics: {
+    totalPosts: number;
+    totalViews: number;
+    totalLikes: number;
+    totalComments: number;
+    followers: number;
+    achievements: number;
+    accountAgeDays: number;
+    location: { country: string; province: string | null; district: string | null } | null;
+  };
+  eligibility: {
+    eligible: boolean;
+    unmet: string[];
+    configSummary: {
+      requireCreator: boolean;
+      minAccountAgeDays: number;
+      minPosts: number;
+      minTotalViews: number;
+      minTotalLikes: number;
+      minFollowers: number;
+      minAchievements: number;
+      allowedCountries: string[];
+      hasPeriod: boolean;
+    };
+  };
+  requirements: MonetizationStatus["eligibility"]["configSummary"];
+}
+
+/** The creator's REAL monetization picture (admin-controlled status + actual
+ *  engagement records — no invented earnings). */
+export function useStudioMonetization() {
+  return useQuery({
+    queryKey: ["studio", "monetization"],
+    queryFn: () => api.get<MonetizationStatus>("/studio/monetization"),
+  });
+}

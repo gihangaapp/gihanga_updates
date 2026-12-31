@@ -719,7 +719,7 @@ function ReelsPage() {
     reels.forEach((reel, reelIndex) => {
       slides.push({ kind: "reel", id: `reel:${reel._id}`, reel, reelIndex });
       if ((reelIndex + 1) % 7 === 0 && nextAdIndex < reelAds.length) {
-        const ad = reelAds[nextAdIndex++];
+        const ad = reelAds[nextAdIndex++]!;
         slides.push({ kind: "ad", id: `ad:${ad._id}`, ad });
       }
     });

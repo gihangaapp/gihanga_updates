@@ -26,8 +26,11 @@ import { UploadProgress, type UploadStage } from "../UploadProgress";
 import { UnsavedChangesGuard } from "../UnsavedChangesGuard";
 import { saveDraft, type PostDraftData } from "../DraftManager";
 import { useSessionUser } from "@/components/auth/AccountMenu";
-import { uploadFile } from "@/lib/api-client";
+import { api,  uploadFile  } from "@/lib/api-client";
 import { useCreatePost } from "@/hooks/use-posts";
+import { PlatformPaymentDialog } from "@/components/payments/PlatformPaymentDialog";
+import { pollUploadPaymentStatus, useUploadPaymentsConfig, type UploadPaymentRequirement } from "@/hooks/use-upload-payments";
+import { isMomoConfiguredClient } from "@/lib/push-client";
 
 interface PostCreatorProps {
   onClose: () => void;
@@ -56,6 +59,13 @@ export function PostCreator({ onClose }: PostCreatorProps) {
   const [uploadError, setUploadError] = useState<string | undefined>();
 
   const createPost = useCreatePost();
+  // Module 3 — backend-priced payment for videos beyond the free duration.
+  const uploadPricingConfig = useUploadPaymentsConfig();
+  const [paymentRequirement, setPaymentRequirement] = useState<UploadPaymentRequirement | null>(null);
+  const [momoConfigured, setMomoConfigured] = useState(false);
+  useEffect(() => {
+    void isMomoConfiguredClient().then(setMomoConfigured);
+  }, []);
 
   const hasUnsavedContent = files.length > 0 || caption.trim().length > 0;
 
@@ -115,6 +125,7 @@ export function PostCreator({ onClose }: PostCreatorProps) {
       let firstRatio: number | undefined;
       let firstBlur: string | undefined;
       let thumbnailUrl: string | undefined;
+      let firstMediaId: string | null = null;
       const mediaItems: {
         url: string;
         width?: number | undefined;
@@ -143,6 +154,7 @@ export function PostCreator({ onClose }: PostCreatorProps) {
             firstRatio = uploaded.aspectRatio;
             firstBlur = uploaded.blurDataUrl;
             thumbnailUrl = uploaded.thumbnailUrl;
+            firstMediaId = uploaded.mediaId ?? uploaded.key ?? null;
           }
           mediaItems.push({
             url: uploaded.url,
@@ -163,6 +175,30 @@ export function PostCreator({ onClose }: PostCreatorProps) {
       const tags = Array.from(caption.matchAll(/#(\w+)/g))
         .map((m) => m[1])
         .filter((t): t is string => t !== undefined);
+
+      // ── Module 3: check whether this video needs an upload payment ────────
+      // The quote comes from the backend, which measured the file itself.
+      if (isVideo && firstMediaId) {
+        try {
+          const quote = await api.get<UploadPaymentRequirement & { alreadyPaid?: boolean }>(
+            `/uploads/payments/quote/${firstMediaId}`,
+          );
+          if (quote.required && quote.reason === "exceeds-free-limit" && !quote.alreadyPaid) {
+            if (quote.pricingConfigured && quote.quote && quote.quote.priceRwf > 0) {
+              setUploadStage(null);
+              setPaymentRequirement({ ...quote, mediaId: firstMediaId });
+              return;
+            }
+            setUploadStage("failed");
+            setUploadError(
+              `This video (${Math.floor((quote.durationSeconds ?? 0) / 60)} min) exceeds the free ${Math.floor((quote.freeSeconds ?? 360) / 60)}-minute limit, and upload pricing has not been configured by the administrators yet.`,
+            );
+            return;
+          }
+        } catch {
+          // Quote unavailable — the publish attempt below re-checks server-side.
+        }
+      }
 
       const result = await createPost.mutateAsync({
         kind: isVideo ? "video" : files.length > 0 ? "photo" : "text",
@@ -408,6 +444,46 @@ export function PostCreator({ onClose }: PostCreatorProps) {
           onClose();
         }}
         onContinue={() => setShowUnsavedGuard(false)}
+      />
+
+      {/* Module 3 — upload payment (backend-priced, MoMo or points) */}
+      <PlatformPaymentDialog
+        open={Boolean(paymentRequirement)}
+        onOpenChange={(open) => {
+          if (!open) setPaymentRequirement(null);
+        }}
+        quote={
+          paymentRequirement?.quote
+            ? {
+                title: "Long video upload",
+                priceRwf: paymentRequirement.quote.priceRwf,
+                breakdown: paymentRequirement.quote.breakdown,
+              }
+            : null
+        }
+        momoConfigured={momoConfigured}
+        onInitiate={async (method, phoneNumber) => {
+          if (!paymentRequirement?.mediaId) throw new Error("Missing media reference.");
+          const result = await api.post<{ transaction?: { _id: string }; paid?: boolean; message?: string }>(
+            "/uploads/payments/initiate",
+            {
+              mediaId: paymentRequirement.mediaId,
+              method,
+              phoneNumber,
+              idempotencyKey: `upload_${paymentRequirement.mediaId}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
+            },
+          );
+          const transactionId = result.transaction?._id;
+          if (result.paid) return { instantPaid: true, ...(result.message ? { message: result.message } : {}) };
+          if (!transactionId) throw new Error(result.message || "The payment could not be started.");
+          return { transactionId, ...(result.message ? { message: result.message } : {}) };
+        }}
+        onPollStatus={pollUploadPaymentStatus}
+        onCompleted={() => {
+          toast.success("Payment verified — publishing your video.");
+          setPaymentRequirement(null);
+          void handlePublish();
+        }}
       />
     </div>
   );

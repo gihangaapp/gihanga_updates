@@ -30,6 +30,7 @@ import { __resetModerationConfigForTests, publicSummary } from "../src/lib/moder
 import { __resetVisionCredentialCache, inspectVisionCredentials } from "../src/lib/moderation/visionCredentials";
 import {
   __resetVisionClient,
+  __resetVisionDiagnosticThrottleForTests,
   __setVisionClientForTests,
   googleVisionProvider,
 } from "../src/lib/moderation/providers/googleVisionProvider";
@@ -89,6 +90,7 @@ function resetAll() {
   __resetModerationConfigForTests();
   __resetVisionClient();
   __resetVisionCredentialCache();
+  __resetVisionDiagnosticThrottleForTests();
 }
 
 async function withEnv(env: Record<string, string | undefined>, fn: () => Promise<void> | void) {

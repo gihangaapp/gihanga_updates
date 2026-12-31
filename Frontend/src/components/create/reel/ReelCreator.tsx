@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Eye, Film, Video, X, Camera } from "lucide-react";
 import { toast } from "sonner";
@@ -19,6 +19,10 @@ import { saveDraft } from "../DraftManager";
 import { useSessionUser } from "@/components/auth/AccountMenu";
 import { uploadFile } from "@/lib/api-client";
 import { useCreatePost } from "@/hooks/use-posts";
+import { api } from "@/lib/api-client";
+import { PlatformPaymentDialog } from "@/components/payments/PlatformPaymentDialog";
+import { pollUploadPaymentStatus, useUploadPaymentsConfig, formatFreeLimit, type UploadPaymentRequirement } from "@/hooks/use-upload-payments";
+import { isMomoConfiguredClient } from "@/lib/push-client";
 
 interface ReelCreatorProps {
   onClose: () => void;
@@ -50,6 +54,13 @@ export function ReelCreator({ onClose }: ReelCreatorProps) {
   const [uploadError, setUploadError] = useState<string | undefined>();
 
   const createPost = useCreatePost();
+  const uploadPricingConfig = useUploadPaymentsConfig();
+  // Module 3 — reels longer than the free duration need a backend-verified payment.
+  const [paymentRequirement, setPaymentRequirement] = useState<UploadPaymentRequirement | null>(null);
+  const [momoConfigured, setMomoConfigured] = useState(false);
+  useEffect(() => {
+    void isMomoConfiguredClient().then(setMomoConfigured);
+  }, []);
 
   const handleVideoSelect = (files: MediaFile[]) => {
     if (files.length > 0) {
@@ -109,6 +120,30 @@ export function ReelCreator({ onClose }: ReelCreatorProps) {
         .map((m) => m[1])
         .filter((t): t is string => t !== undefined);
 
+      // ── Module 3: server-measured duration decides whether payment is due ──
+      const reelMediaId = uploaded.mediaId ?? uploaded.key ?? null;
+      if (reelMediaId) {
+        try {
+          const quote = await api.get<UploadPaymentRequirement & { alreadyPaid?: boolean }>(
+            `/uploads/payments/quote/${reelMediaId}`,
+          );
+          if (quote.required && quote.reason === "exceeds-free-limit" && !quote.alreadyPaid) {
+            if (quote.pricingConfigured && quote.quote && quote.quote.priceRwf > 0) {
+              setUploadStage(null);
+              setPaymentRequirement({ ...quote, mediaId: reelMediaId });
+              return;
+            }
+            setUploadStage("failed");
+            setUploadError(
+              `This deed (${Math.floor((quote.durationSeconds ?? 0) / 60)} min) exceeds the free ${formatFreeLimit(quote.freeSeconds)} limit, and upload pricing has not been configured by the administrators yet.`,
+            );
+            return;
+          }
+        } catch {
+          // Quote unavailable — the publish attempt below re-checks server-side.
+        }
+      }
+
       const result = await createPost.mutateAsync({
         kind: "reel",
         body: caption.trim(),
@@ -150,7 +185,7 @@ export function ReelCreator({ onClose }: ReelCreatorProps) {
           </div>
           <div className="min-w-0">
             <h2 className="truncate font-display text-lg font-extrabold tracking-tight">Create Deed</h2>
-            <p className="hidden truncate text-xs text-muted-foreground sm:block">Share short videos up to 2 minutes</p>
+            <p className="hidden truncate text-xs text-muted-foreground sm:block">Share videos — up to {formatFreeLimit(uploadPricingConfig.data?.isMonetized ? null : uploadPricingConfig.data?.freeSeconds)} free</p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -190,14 +225,14 @@ export function ReelCreator({ onClose }: ReelCreatorProps) {
           <div>
             <h3 className="text-base font-bold">Select a video for your Deed</h3>
             <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-              Deeds work best with portrait (9:16) videos up to 2 minutes long.
+              Deeds work best with portrait (9:16) videos. Longer videos show their price before publishing.
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3 w-full max-w-md">
             <MediaPicker
               accept="videos"
-              maxDurationSeconds={120}
+              maxDurationSeconds={uploadPricingConfig.data?.maxVideoSeconds ?? undefined}
               files={[]}
               onChange={handleVideoSelect}
               className="flex-1 h-32"
@@ -289,6 +324,45 @@ export function ReelCreator({ onClose }: ReelCreatorProps) {
           onClose();
         }}
         onContinue={() => setShowUnsavedGuard(false)}
+      />
+      {/* Module 3 — upload payment (backend-priced, MoMo or points) */}
+      <PlatformPaymentDialog
+        open={Boolean(paymentRequirement)}
+        onOpenChange={(open) => {
+          if (!open) setPaymentRequirement(null);
+        }}
+        quote={
+          paymentRequirement?.quote
+            ? {
+                title: "Long video upload",
+                priceRwf: paymentRequirement.quote.priceRwf,
+                breakdown: paymentRequirement.quote.breakdown,
+              }
+            : null
+        }
+        momoConfigured={momoConfigured}
+        onInitiate={async (method, phoneNumber) => {
+          if (!paymentRequirement?.mediaId) throw new Error("Missing media reference.");
+          const result = await api.post<{ transaction?: { _id: string }; paid?: boolean; message?: string }>(
+            "/uploads/payments/initiate",
+            {
+              mediaId: paymentRequirement.mediaId,
+              method,
+              phoneNumber,
+              idempotencyKey: `upload_${paymentRequirement.mediaId}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
+            },
+          );
+          const transactionId = result.transaction?._id;
+          if (result.paid) return { instantPaid: true, ...(result.message ? { message: result.message } : {}) };
+          if (!transactionId) throw new Error(result.message || "The payment could not be started.");
+          return { transactionId, ...(result.message ? { message: result.message } : {}) };
+        }}
+        onPollStatus={pollUploadPaymentStatus}
+        onCompleted={() => {
+          toast.success("Payment verified — publishing your deed.");
+          setPaymentRequirement(null);
+          void handlePublish();
+        }}
       />
     </div>
   );
