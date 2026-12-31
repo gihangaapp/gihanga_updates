@@ -26,7 +26,7 @@ import { startModerationQueue, recoverStuckJobs } from "./services/moderation/mo
 import { publicSummary } from "./lib/moderation/config";
 import { inspectVisionCredentials } from "./lib/moderation/visionCredentials";
 
-const PORT = process.env.PORT || 4000;
+const PORT = Number(process.env.PORT || 4000);  
 
 async function startServer() {
   await connectDB();
@@ -130,8 +130,8 @@ async function startServer() {
     });
   });
 
-  server.listen(PORT, () => {
-    console.log(`[Server] Gihanga Updates Backend running on http://localhost:${PORT}`);
+ server.listen(PORT, "0.0.0.0", () => {
+  console.log(`[Server] Gihanga Updates Backend running on port ${PORT}`);
     // A4 — server-enforced live-stream hygiene: 5 h duration cap + stale-host
     // sweep + remaining-time warnings. Single-instance safe via a Redis lock
     // (or the in-memory shim's lock on dev); every action is idempotent anyway.
