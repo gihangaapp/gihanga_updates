@@ -1,7 +1,21 @@
+/**
+ * ⚠️ COMPATIBILITY COPY — do not edit; edit the canonical file instead:
+ *     src/routes/v1/system/uploads/staffUploads.ts
+ *
+ * This copy exists ONLY so the TypeScript build also passes if a copy of this
+ * file was placed in src/routes/v1/uploads/ by an earlier manual sync (tsc
+ * compiles every file under src/, and the canonical file's ../../../../
+ * imports cannot resolve from this shallower folder — that produced
+ * "TS2307: Cannot find module '../../../../middleware/rbac'" on Render).
+ *
+ * The running server mounts ONLY the canonical file (see src/app.ts); this
+ * copy is never imported at runtime. Its import depth (../../../) is correct
+ * for THIS folder. Safe to delete once the canonical file is the only copy.
+ */
 import { Router, Response } from "express";
-import { authenticateStaff, requirePermission, AuthenticatedRequest } from "../../../../middleware/rbac";
-import { logAudit } from "../../../../utils/auditLogger";
-import { getUploadPricingConfig, updateUploadPricingConfig, UPLOAD_PRICING_DEFAULTS } from "../../../../lib/uploadPricing";
+import { authenticateStaff, requirePermission, AuthenticatedRequest } from "../../../middleware/rbac";
+import { logAudit } from "../../../utils/auditLogger";
+import { getUploadPricingConfig, updateUploadPricingConfig, UPLOAD_PRICING_DEFAULTS } from "../../../lib/uploadPricing";
 
 const router = Router();
 
