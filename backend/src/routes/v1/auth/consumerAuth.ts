@@ -72,7 +72,6 @@ async function serializeUserWithLivePermissions(user: IUser) {
 }
 
 async function sendVerificationEmail(user: IUser, code: string) {
-  const frontendUrl = process.env.FRONTEND_ORIGIN || "http://localhost:8080";
   await sendEmail({
     to: user.email,
     subject: "Verify your Gihanga Updates account",
@@ -82,7 +81,8 @@ async function sendVerificationEmail(user: IUser, code: string) {
 }
 
 async function sendPasswordResetEmail(user: IUser, token: string) {
-  const frontendUrl = process.env.FRONTEND_ORIGIN || "http://localhost:8080";
+  // FRONTEND_ORIGIN may list several allowed origins; links use the first.
+  const frontendUrl = process.env.FRONTEND_ORIGIN?.split(",")[0]?.trim() || "http://localhost:8080";
   const resetUrl = `${frontendUrl}/reset-password?token=${encodeURIComponent(token)}&email=${encodeURIComponent(user.email)}`;
   await sendEmail({
     to: user.email,
